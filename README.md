@@ -113,7 +113,7 @@ Type `/repairpopup` in chat to see the popup at any time.
 
 Shows your suit's totals against their caps, what each worn item adds, and how a different item would change things before you put it on. Open it with `/suit` or the **Suit Builder** action in **Corks' Addons**.
 
-**Totals:** two columns of stats, grouped as Resists, Casting, Combat, Stats and Eaters. **Now** is the server's own total, the number the stock Character Sheet shows, so base stats, skills, buffs and race are already counted. **Cap** is the cap. Resist and DCI caps come from the server, so refinements and racial bonuses are included. A value at its cap is green and one over its cap is red. If your gear adds up to more than the server reports (it caps some totals), the gear's figure is shown in red so you can see the waste.
+**Totals:** two columns of stats, grouped as Resists, Casting, Combat, Stats and Eaters. **Now** is the server's own total, the number the stock Character Sheet shows, so base stats, skills, buffs and race are already counted. **Cap** is the cap. Resist and DCI caps come from the server, so refinements and racial bonuses are included. A value at its cap is green and one over its cap is red. When the server reports a total at exactly its cap and your gear adds up to more, the gear's figure is shown in red so you can see the waste. Below the cap, the server's number is always shown.
 
 **Which item gives what:** click a stat. The worn gear list on the right shows how much of it each item gives, and the line below the list says how much comes from outside your gear (base stats, skills, buffs or race). Click the stat again to clear it.
 

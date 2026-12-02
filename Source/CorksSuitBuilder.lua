@@ -593,15 +593,22 @@ function S.Update()
 	end
 end
 
--- The stat's total now: the server's number, or what the gear adds up to when
--- that's more (the server may report a capped value)
+-- The stat's total now: the server's number. Only when the server reports
+-- exactly the cap is the gear's bigger sum used, since the server may be capping
+-- it and the overcap would otherwise be hidden. Below the cap a bigger gear sum
+-- means something else lowers the total (a debuff, or a set bonus every piece
+-- of a set lists), so the server's number stands.
 function S.NowOf(stat)
 	local server = S.Status(stat.key)
 	local gear = S.GearSum[stat.key] or 0
 	if server == nil then
 		return gear, nil
 	end
-	return math.max(server, gear), server
+	local cap = S.CapOf(stat)
+	if cap and server == cap and gear > server then
+		return gear, server
+	end
+	return server, server
 end
 
 -- What the candidate swap changes a stat by
@@ -696,8 +703,10 @@ function S.DrawGear()
 			other = selected.label .. ": gear gives " .. gear .. " (the server doesn't send this total)"
 		elseif server > gear then
 			other = selected.label .. ": gear " .. gear .. ", plus " .. (server - gear) .. " from base, skills, buffs or race"
-		elseif server < gear then
+		elseif server < gear and server == S.CapOf(selected) then
 			other = selected.label .. ": gear gives " .. gear .. ", the server counts " .. server .. " (capped)"
+		elseif server < gear then
+			other = selected.label .. ": gear lists " .. gear .. " but the server counts " .. server .. " (set bonus or debuff?)"
 		else
 			other = selected.label .. ": all " .. gear .. " from gear"
 		end
