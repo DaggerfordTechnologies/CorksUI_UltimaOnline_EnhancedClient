@@ -470,7 +470,8 @@ function ActionsWindow.InitActionData()
 	ActionsWindow.ActionData[6109] = { type=SystemData.UserAction.TYPE_SPEECH_USER_COMMAND,			inActionWindow=true, iconId=860013, detailString=L"Open or close Corks' Alerts to pick which game messages flash a graphic in the middle of the screen.", nameString=L"Alerts",  callback=L"script CorksAlerts.Toggle()" }
 	ActionsWindow.ActionData[6110] = { type=SystemData.UserAction.TYPE_SPEECH_USER_COMMAND,			inActionWindow=true, iconId=860013, detailString=L"Open or close Corks' Loot Tags to pick how artifacts, splintering and paralyze weapons, and items with your highlight words are marked in container grid view.", nameString=L"Loot Tags",  callback=L"script CorksLootTags.Toggle()" }
 	ActionsWindow.ActionData[6111] = { type=SystemData.UserAction.TYPE_SPEECH_USER_COMMAND,			inActionWindow=true, iconId=860013, detailString=L"Open or close Corks' Combat Meter: damage dealt and taken, healing and absorbed damage for each fight, and settings for the damage numbers over heads.", nameString=L"Combat Meter",  callback=L"script CorksCombatMeter.Toggle()" }
-	ActionsWindow.Groups[25] = { nameString=L"Corks' Addons",						 index={ 6100, 6101, 6102, 6103, 6104, 6105, 6106, 6107, 6108, 6109, 6110, 6111 } }
+	ActionsWindow.ActionData[6112] = { type=SystemData.UserAction.TYPE_SPEECH_USER_COMMAND,			inActionWindow=true, iconId=860013, detailString=L"Open or close the Suit Builder, which shows your suit's totals against their caps, what each worn item gives, and a preview of swapping in the item you hover over.", nameString=L"Suit Builder",  callback=L"script CorksSuitBuilder.Toggle()" }
+	ActionsWindow.Groups[25] = { nameString=L"Corks' Addons",						 index={ 6100, 6101, 6102, 6103, 6104, 6105, 6106, 6107, 6108, 6109, 6110, 6111, 6112 } }
 end
 
 ActionsWindow.OFFSET_FROM_TOP = 50

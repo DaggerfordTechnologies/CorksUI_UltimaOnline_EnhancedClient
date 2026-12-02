@@ -708,6 +708,7 @@ function Interface.CreateWindows()
 	CreateWindow( "CrystalPortal", false)
 	CreateWindow( "CorksTargetingWindow", Interface.LoadBoolean("CorksTargetingWindowOpen", false))
 	CreateWindow( "CorksDurabilityGump", Interface.LoadBoolean("CorksDurabilityGumpOpen", false))
+	CreateWindow( "CorksSuitBuilder", Interface.LoadBoolean("CorksSuitBuilderOpen", false))
 	CreateWindow( "CorksTimers", Interface.LoadBoolean("CorksTimersOpen", false))
 	CreateWindow( "CorksCombatTimers", Interface.LoadBoolean("CorksCombatTimersOpen", false))
 	-- Event Tracker was renamed (from CorksDropAlerts, then CorksEventDrops); carry its saved settings over first
@@ -1971,6 +1972,8 @@ Interface.ChatAliases = {
 	["/gumppreview"] = function() if CorksGumpPreview then CorksGumpPreview.Toggle() end end,
 	["/gumpdump"] = function() CorksGumpDump.Run() end,
 	["/combatdump"] = function() CorksCombatDump.Toggle() end,
+	["/gearexport"] = function() CorksGearExport.Run() end,
+	["/suit"] = function() CorksSuitBuilder.Toggle() end,
 	["/repairpopup"] = function() CorksDurabilityGump.ShowRepairPopup() end,}
 
 -- Every line typed in chat is sent with SendChat, whichever Enter handler the chat

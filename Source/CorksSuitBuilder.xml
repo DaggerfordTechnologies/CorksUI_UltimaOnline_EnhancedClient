@@ -1,0 +1,294 @@
+<Interface xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../Interface.xsd">
+  <Windows>
+  <!-- Made by a script: rows are defined here, not created from Lua, so they follow the window's scale.
+       Stat rows: Col1Row1-20 and Col2Row1-20. Worn gear rows: GearRow1-19, one per paperdoll slot. -->
+
+    <Window name="CorksSuitBuilderStatRowTemplate">
+      <Size><AbsPoint x="296" y="20" /></Size>
+      <EventHandlers>
+        <EventHandler event="OnLButtonUp" function="CorksSuitBuilder.OnStatRowClick" />
+      </EventHandlers>
+      <Windows>
+        <Label name="$parentName" font="UO_DefaultText" maxchars="64" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="140" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="4" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentNow" font="UO_DefaultText" maxchars="64" textalign="right" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="42" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="144" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentCap" font="UO_DefaultText" maxchars="64" textalign="right" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="40" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="188" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentPreview" font="UO_DefaultText" maxchars="16" textalign="right" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="64" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="230" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+      </Windows>
+    </Window>
+
+    <Window name="CorksSuitBuilderGearRowTemplate">
+      <Size><AbsPoint x="320" y="20" /></Size>
+      <EventHandlers>
+        <EventHandler event="OnLButtonUp" function="CorksSuitBuilder.OnGearRowClick" />
+      </EventHandlers>
+      <Windows>
+        <Label name="$parentSlot" font="UO_DefaultText" maxchars="64" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="80" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="4" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentName" font="UO_DefaultText" maxchars="128" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="186" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="86" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentValue" font="UO_DefaultText" maxchars="64" textalign="right" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="42" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="274" y="0" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+      </Windows>
+    </Window>
+
+    <Window name="CorksSuitBuilder" movable="true" layer="default">
+      <Size><AbsPoint x="960" y="590" /></Size>
+      <Anchors><Anchor point="center" relativePoint="center"><AbsPoint x="0" y="0" /></Anchor></Anchors>
+      <EventHandlers>
+        <EventHandler event="OnInitialize" function="CorksSuitBuilder.Initialize" />
+        <EventHandler event="OnShutdown" function="CorksSuitBuilder.Shutdown" />
+        <EventHandler event="OnRButtonUp" function="CorksSuitBuilder.OnClose" />
+        <EventHandler event="OnUpdate" function="CorksSuitBuilder.OnUpdate" />
+        <EventHandler event="OnMouseWheel" function="WindowUtils.Scale" />
+      </EventHandlers>
+      <Windows>
+        <Window name="$parentChrome" inherits="UO_DefaultWindow">
+          <Anchors>
+            <Anchor point="topleft" relativePoint="topleft" />
+            <Anchor point="bottomright" relativePoint="bottomright" />
+          </Anchors>
+        </Window>
+        <Window name="$parentHead1" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="40" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row1" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="62" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row2" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="82" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row3" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="102" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row4" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="122" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row5" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="142" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row6" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="162" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row7" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="182" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row8" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="202" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row9" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="222" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row10" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="242" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row11" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="262" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row12" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="282" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row13" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="302" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row14" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="322" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row15" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="342" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row16" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="362" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row17" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="382" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row18" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="402" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row19" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="422" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol1Row20" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="15" y="442" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentHead2" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="40" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row1" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="62" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row2" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="82" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row3" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="102" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row4" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="122" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row5" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="142" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row6" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="162" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row7" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="182" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row8" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="202" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row9" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="222" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row10" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="242" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row11" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="262" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row12" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="282" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row13" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="302" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row14" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="322" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row15" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="342" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row16" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="362" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row17" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="382" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row18" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="402" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row19" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="422" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentCol2Row20" inherits="CorksSuitBuilderStatRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="318" y="442" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentHeadGear" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="40" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow1" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="62" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow2" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="82" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow3" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="102" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow4" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="122" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow5" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="142" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow6" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="162" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow7" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="182" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow8" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="202" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow9" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="222" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow10" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="242" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow11" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="262" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow12" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="282" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow13" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="302" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow14" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="322" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow15" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="342" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow16" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="362" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow17" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="382" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow18" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="402" /></Anchor></Anchors>
+        </Window>
+        <Window name="$parentGearRow19" inherits="CorksSuitBuilderGearRowTemplate">
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="625" y="422" /></Anchor></Anchors>
+        </Window>
+        <Label name="$parentGearNote" font="UO_DefaultText" maxchars="200" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="320" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="629" y="448" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentInfo1" font="UO_DefaultText" maxchars="300" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="920" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="19" y="476" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentInfo2" font="UO_DefaultText" maxchars="300" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="920" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="19" y="498" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Label name="$parentInfo3" font="UO_DefaultText" maxchars="300" textalign="left" wordwrap="false" handleinput="false">
+          <Size><AbsPoint x="920" y="20" /></Size>
+          <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="19" y="520" /></Anchor></Anchors>
+          <Color r="255" g="255" b="255" a="255" />
+        </Label>
+        <Button name="$parentClearButton" inherits="UO_Default_Medium_Select_Button">
+          <Anchors><Anchor point="bottomright" relativePoint="bottomright"><AbsPoint x="-18" y="-18" /></Anchor></Anchors>
+          <EventHandlers><EventHandler event="OnLButtonUp" function="CorksSuitBuilder.OnClear" /></EventHandlers>
+        </Button>
+        <Button name="$parentLockButton" inherits="UO_Default_Medium_Select_Button">
+          <Anchors><Anchor point="bottomright" relativePoint="bottomright"><AbsPoint x="-150" y="-18" /></Anchor></Anchors>
+          <EventHandlers><EventHandler event="OnLButtonUp" function="CorksSuitBuilder.OnLock" /></EventHandlers>
+        </Button>
+      </Windows>
+    </Window>
+
+  </Windows>
+</Interface>

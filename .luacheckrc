@@ -27,6 +27,8 @@ globals = {
 	"CorksCombatDump",
 	"CorksCombatMeter",
 	"CorksCombatTimers",
+	"CorksGearExport",
+	"CorksSuitBuilder",
 	"CorksDropAlerts",
 	"CorksDurabilityGump",
 	"CorksEventTracker",

@@ -91,6 +91,7 @@
 	<Include file="Source/CorksGumpArt.xml"/>
 	<Include file="Source/CorksTargeting.xml"/>
 	<Include file="Source/CorksDurabilityGump.xml"/>
+	<Include file="Source/CorksSuitBuilder.xml"/>
 	<Include file="Source/CorksGearWatcherSetup.xml"/>
 	<Include file="Source/CorksTimers.xml"/>
 	<Include file="Source/CorksCombatTimers.xml"/>
@@ -172,6 +173,8 @@
 		<Script file="Source/CorksGumpPreview.lua"/>
 		<Script file="Source/CorksGumpDump.lua"/>
 		<Script file="Source/CorksCombatDump.lua"/>
+		<Script file="Source/CorksGearExport.lua"/>
+		<Script file="Source/CorksSuitBuilder.lua"/>
 		<Script file="Source/CorksBuffRestore.lua"/>
 		<Script file="Source/CorksChatFilter.lua"/>
 		<Script file="Source/CorksJewelrySearch.lua"/>

@@ -8,6 +8,7 @@ Custom lightweight user interface additions for the **Ultima Online Enhanced Cli
 - [Features](#features)
   - [Corks' Targeting](#corks-targeting)
   - [Corks' Gear Watcher (Durability)](#corks-gear-watcher-durability)
+  - [Corks' Suit Builder](#corks-suit-builder)
   - [Consumable Timers](#consumable-timers)
   - [Combat Timers](#combat-timers)
   - [Event Tracker](#event-tracker)
@@ -107,6 +108,29 @@ A compact window that lists every equipped item that has durability, with its cu
 Type `/repairpopup` in chat to see the popup at any time.
 
 **Window controls:** right-click to close; use the mouse wheel to scale it. It remembers its position and scale. The same goes for the Setup window.
+
+### Corks' Suit Builder
+
+Shows your suit's totals against their caps, what each worn item adds, and how a different item would change things before you put it on. Open it with `/suit` or the **Suit Builder** action in **Corks' Addons**.
+
+**Totals:** two columns of stats, grouped as Resists, Casting, Combat, Stats and Eaters. **Now** is the server's own total, the number the stock Character Sheet shows, so base stats, skills, buffs and race are already counted. **Cap** is the cap. Resist and DCI caps come from the server, so refinements and racial bonuses are included. A value at its cap is green and one over its cap is red. If your gear adds up to more than the server reports (it caps some totals), the gear's figure is shown in red so you can see the waste.
+
+**Which item gives what:** click a stat. The worn gear list on the right shows how much of it each item gives, and the line below the list says how much comes from outside your gear (base stats, skills, buffs or race). Click the stat again to clear it.
+
+**Trying an item:** hover over any item in your backpack, a container or the jewelry box. The **Preview** column shows each total with that item swapped in, with the change in brackets:
+
+- **Green:** a gain.
+- **Yellow:** a gain that goes over the cap, so at least some of it is wasted.
+- **Red:** a loss that takes you under the cap.
+- **Blue:** a loss you can afford, because you stay at or over the cap.
+
+The bottom lines name the item, the worn item it replaces and a summary of every change, such as "LMC +3, FCR -1, Fire +5". The slot is guessed from the item's name (a ring replaces your ring, a weapon your weapon). A two-handed weapon also takes off your shield. If the guess is wrong, or the item's name doesn't say what it is, click a row in the worn gear list to choose the slot it replaces, including an empty one.
+
+Things that aren't gear (reagents, potions) and the items you're wearing are skipped, so the preview stays put while you move the mouse back to the window. Click **Lock** to keep the preview while you hover other things, and **Clear** to drop it.
+
+Item properties are read from their English tooltip text. Properties the window doesn't list, such as skill bonuses, hit spells and weapon damage, aren't counted.
+
+**Window controls:** right-click to close; use the mouse wheel to scale it. It remembers its position and scale.
 
 ### Consumable Timers
 
@@ -372,6 +396,7 @@ Custom actions use IDs **6100–6149** in `Source/ActionsWindow.lua`.
 | 6109 | Alerts | Corks' Addons | `CorksAlerts.Toggle()` |
 | 6110 | Loot Tags | Corks' Addons | `CorksLootTags.Toggle()` |
 | 6111 | Combat Meter | Corks' Addons | `CorksCombatMeter.Toggle()` |
+| 6112 | Suit Builder | Corks' Addons | `CorksSuitBuilder.Toggle()` |
 
 You can also run any of these from a macro or the chat line with `/script <function>`.
 
@@ -395,7 +420,7 @@ Settings are stored in the client's normal interface settings, so each character
 | `CorksLootTagsWordCount`, `CorksLootTagsWord<n>`, `CorksLootTagsWordOn<n>` | Loot Tags highlight words |
 | `CorksCombatMeterNumbers`, `CorksCombatMeterMinDamage`, `CorksCombatMeterBigHit`, `CorksCombatMeterHealMin`, `CorksCombatMeterHealNumbers`, `CorksCombatMeterAbsorbNumbers` | Combat Meter number settings |
 | `CorksCombatMeterShowDealt`, `CorksCombatMeterShowTaken`, `CorksCombatMeterShowPet`, `CorksCombatMeterShowHeals` | Combat Meter recent list filters |
-| `CorksTargetingWindowOpen`, `CorksDurabilityGumpOpen`, `CorksTimersOpen`, `CorksCombatTimersOpen`, `CorksEventTrackerWindowOpen`, `CorksChatFilterOpen`, `CorksAlertsOpen`, `CorksLootTagsOpen`, `CorksCombatMeterOpen` | Whether each Corks window was open at logout |
+| `CorksTargetingWindowOpen`, `CorksDurabilityGumpOpen`, `CorksTimersOpen`, `CorksCombatTimersOpen`, `CorksEventTrackerWindowOpen`, `CorksChatFilterOpen`, `CorksAlertsOpen`, `CorksLootTagsOpen`, `CorksCombatMeterOpen`, `CorksSuitBuilderOpen` | Whether each Corks window was open at logout |
 | `CorksEventTrackerItemName` | Event Tracker Event Item Tag |
 | `CorksEventTrackerRewardPoints`, `CorksEventTrackerRewardEvent`, `CorksEventTrackerRewardExpires` | Event Tracker reward points last read from the event vendor |
 | `MapZoom`, `MapWindowLocked`, `ShowMapCombos`, `MapWindowTilt` | Map Window |
@@ -409,11 +434,13 @@ CorksUI/
 ├── Interface.xml              Loads all UI files, including the Corks additions
 ├── Interface.lua              Creates the Corks windows at startup, feeds journal text to both timer windows, the drop alerts, the center screen alerts and the chat filter, installs the alert and loot tag hooks, and runs the chat log copy each frame
 ├── Source/
-│   ├── ActionsWindow.lua      Adds the custom actions (IDs 6100–6111) to the Actions menu
+│   ├── ActionsWindow.lua      Adds the custom actions (IDs 6100–6112) to the Actions menu
 │   ├── CorksTargeting.lua     Targeting filters and Next/Nearest/Previous logic
 │   ├── CorksTargeting.xml     Targeting settings window
 │   ├── CorksDurabilityGump.lua  Gear Watcher logic
 │   ├── CorksDurabilityGump.xml  Gear Watcher window (19 rows defined up front)
+│   ├── CorksSuitBuilder.lua   Suit Builder: server totals, worn item stats, hover preview
+│   ├── CorksSuitBuilder.xml   Suit Builder window (40 stat rows and 19 gear rows defined up front)
 │   ├── CorksTimers.lua        Potion timers: double-click trigger, journal checks, countdown
 │   ├── CorksTimers.xml        Item Timers window (9 rows defined up front)
 │   ├── CorksCombatTimers.lua  Combat timers: Evasion, War Cry and Rejuvenate, driven by buff icons and game messages
@@ -432,6 +459,7 @@ CorksUI/
 │   ├── CorksCombatMeter.lua   Combat meter: damage numbers, heals from hit points, absorbs, fights, window
 │   ├── CorksCombatMeter.xml   Corks' Combat Meter window (meter and setup panels)
 │   ├── CorksCombatDump.lua    /combatdump: records what the client sends for damage (dev tool)
+│   ├── CorksGearExport.lua    /gearexport: writes your worn items' properties to logs/CorksGearExport.log
 │   ├── CorksTextures.xml      Textures added by CorksUI (Repair popup, alert graphics)
 │   └── MapWindow.lua          Map Window changes
 ├── Textures/
