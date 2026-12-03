@@ -321,7 +321,7 @@ The jewelry box only sends the page you're looking at, so other pages can't be s
 
 - **Player position logging:** your facet and X/Y coordinates are written to `logs/pos.log` while the map updates, for use by external mapping tools.
 - **Map title** "Atlas" is shown again.
-- **Dragging is kept within the map's borders**, so you can't drag the view off the edge of the map.
+- **Dragging is kept within the map's borders**: the centre of the view stays on the map, so you can't drag it off the edge, at any zoom level or window size.
 - **Zoom:** your saved zoom level is restored when the map opens, with an adjusted default if none is saved.
 - The combo box, lock and tilt settings are saved between sessions.
 
