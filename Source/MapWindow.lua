@@ -325,7 +325,7 @@ function MapWindow.ActivateMap()
     if( MapCommon.ActiveView ~= MapCommon.MAP_MODE_NAME ) then
         local mapTextureWidth, mapTextureHeight = WindowGetDimensions("MapImage")
 
-	    UORadarSetWindowSize(mapTextureWidth, mapTextureHeight, false, MapWindow.CenterOnPlayer)
+	    UORadarSetWindowSize(mapTextureWidth, mapTextureHeight, true, MapWindow.CenterOnPlayer)
         if MapWindow.Tilt then
             UOSetRadarRotation(0)
         else
@@ -394,16 +394,6 @@ function MapWindow.MapMouseDrag(flags,deltaX,deltaY)
         local facet = UOGetRadarFacet()
         local area = UOGetRadarArea()
 
-        local top, bottom, left, right = MapCommon.GetRadarBorders(facet, area)
-
-        if ( (deltaX < 0 and right < MapCommon.MapBorder.RIGHT ) or ( deltaX >= 0 and left > MapCommon.MapBorder.LEFT ) ) then
-			deltaX = 0
-        end
-
-        if ( ( deltaY < 0 and bottom < MapCommon.MapBorder.BOTTOM ) or ( deltaY >= 0 and top > MapCommon.MapBorder.TOP ) ) then
-			deltaY = 0
-        end
-
 		local mapCenterX, mapCenterY = UOGetRadarCenter()
 		local winCenterX, winCenterY = UOGetWorldPosToRadar(mapCenterX,mapCenterY)
 
@@ -413,7 +403,17 @@ function MapWindow.MapMouseDrag(flags,deltaX,deltaY)
 
 		local newCenterX, newCenterY = UOGetRadarPosToWorld(offsetX,offsetY,useScale)
 
-		UOCenterRadarOnLocation(newCenterX, newCenterY, facet, area)
+        -- Keep the view centre inside the area's world bounds so the map can't be
+        -- dragged off screen. This is done in world coordinates rather than by
+        -- comparing the map's screen edges to fixed pixel borders, which blocked
+        -- panning entirely once the map was zoomed out or the window was small.
+        local x1, y1, x2, y2 = UORadarGetAreaDimensions(facet, area)
+        if (x1 ~= nil and y1 ~= nil and x2 ~= nil and y2 ~= nil) then
+            newCenterX = math.max(x1, math.min(x2, newCenterX))
+            newCenterY = math.max(y1, math.min(y2, newCenterY))
+        end
+
+		UOCenterRadarOnLocation(newCenterX, newCenterY, facet, area, false)
 
         MapCommon.ForcedUpdate = true
 		MapWindow.UpdateWaypoints()
