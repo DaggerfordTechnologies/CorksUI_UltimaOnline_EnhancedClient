@@ -2,3 +2,5 @@ tests/
 __pycache__/
 Tools/AlertTextures/preview.png
 TODO.md
+# Holds the UOAM group password
+Tools/UOAMBridge/*.ini

@@ -4,23 +4,27 @@ UOAM links to the bridge (127.0.0.1:2000) instead of the hub; the relay passes
 everything through unchanged and reads the player list out of the hub's
 replies, so CorksUI can show the other players on the EC map.
 
-UOAM talks to its hub with Microsoft RPC (DCE/RPC over TCP). Worked out from a
-recording of UOAM 8 and uoamhub.classicuo.org:
+UOAM talks to its hub with Microsoft RPC (DCE/RPC over TCP, NDR). Worked out
+from recordings of UOAM 8 and uoamhub.classicuo.org (see --capture). Every
+call starts with the group password[20] and the sender's LAN IP[4].
 
-  opnum 1, request stub of 116 bytes: this player's position
+  Map interface {9e156610-7b5c-11d2-b8cf-0080c7971be1} v1.0, context 0:
+  opnum 0 join, 1 position (every 3 s), 3 leave (on exit); a 116-byte stub:
       password[20] ip[4] name[79] facet[1] x:u32 y:u32 z:u32
-  opnum 2, reply: the group's players
+  opnum 2, the group's players (every ~3 s); request password[20] ip[4], reply
       count:u32 referent:u32 [max:u32] then count records of 92 bytes:
       name[79] facet[1] x:u32 y:u32 z:u32
   facet is a letter: f Felucca, t Trammel, i Ilshenar, m Malas, s Tokuno
   (UOAM's table is "ftims"; it has none for Ter Mur).
 
-UOAM doesn't take the map number the bridge posts it (it keeps sending 'f'),
-so the relay sets the facet letter in UOAM's position updates to the EC's map
-on the way to the hub.
+  UOAM also uses a chat interface {d76ea0a2-2cf0-46b9-a87b-e42277bc1ef2} on
+  its other connections; the relay passes it through untouched.
 
-UOAM asks for the list about every 5 seconds. The relay writes it to a text
-file the EC reads with LoadTextFile:
+UOAM doesn't take the map number the bridge posts it (it keeps sending 'f'),
+so the relay sets the facet letter in UOAM's join, position and leave calls
+to the EC's map on the way to the hub.
+
+The relay writes the list to a text file the EC reads with LoadTextFile:
 
   UOAM|<update number>
   <facet>|<x>|<y>|<name>        one line per player, not including you
@@ -41,8 +45,11 @@ FIRST_FRAG = 0x01
 LAST_FRAG = 0x02
 OBJECT_UUID = 0x80
 
+OP_JOIN = 0
 OP_POSITION = 1
 OP_PLAYERS = 2
+OP_LEAVE = 3
+MAP_CONTEXT = 0  # the map interface's presentation context in UOAM's links
 POSITION_STUB = 116
 RECORD = 92
 
@@ -160,12 +167,13 @@ POSITION_FACET_AT = 24 + 103
 
 
 def fix_position_facet(pdu, letter):
-    """UOAM's position update with its facet letter set to letter; any other
-    PDU is returned as it is."""
+    """UOAM's join, position update or leave with its facet letter set to
+    letter; any other PDU is returned as it is."""
     if (letter is None or len(pdu) != POSITION_PDU or pdu[2] != RPC_REQUEST
             or pdu[3] & (FIRST_FRAG | LAST_FRAG | OBJECT_UUID) != FIRST_FRAG | LAST_FRAG
             or struct.unpack_from("<H", pdu, 10)[0] != 0
-            or struct.unpack_from("<H", pdu, 22)[0] != OP_POSITION
+            or struct.unpack_from("<H", pdu, 20)[0] != MAP_CONTEXT
+            or struct.unpack_from("<H", pdu, 22)[0] not in (OP_JOIN, OP_POSITION, OP_LEAVE)
             or pdu[POSITION_FACET_AT] == ord(letter)):
         return pdu
     fixed = bytearray(pdu)
@@ -173,51 +181,138 @@ def fix_position_facet(pdu, letter):
     return bytes(fixed)
 
 
-class Relay:
-    """Listens for UOAM, forwards to the hub, keeps the latest player list."""
+PTYPE_NAMES = {0: "request", 2: "response", 3: "fault", 11: "bind", 12: "bind_ack",
+               13: "bind_nak", 14: "alter_context", 15: "alter_context_resp",
+               16: "auth3", 17: "shutdown", 18: "co_cancel", 19: "orphaned"}
 
-    def __init__(self, hub_host, hub_port, listen_port, out_path, log, verbose=False):
-        self.hub = (hub_host, hub_port)
-        self.listen_port = listen_port
+
+class Capture:
+    """Records UOAM's hub traffic to a text file (--capture), to learn the
+    bind handshake and timing so the bridge can link to the hub itself.
+
+    The first DETAILED PDUs of each connection are written in full as hex; after
+    that one line per PDU (time, direction, type, opnum, length). The group
+    password and IP in UOAM's position updates are masked, and the password
+    wherever else it turns up: PDUs are held back until it is known."""
+
+    DETAILED = 40
+    MAX_LINES = 5000
+    HOLD_LIMIT = 100  # PDUs held waiting for the password before hex is dropped
+
+    def __init__(self, path, log):
+        self.path = path
+        self.log = log
+        self.start = time.time()
+        self.lines = 0
+        self.held = []  # (text, raw bytes or None) waiting for the password
+        self.secrets = set()
+        self.next_conn = 0
+        self.full = False
+        try:
+            with open(path, "w", encoding="ascii", newline="\n") as f:
+                f.write("Corks' UOAM Bridge hub capture (password and IP masked)\n")
+        except OSError as e:
+            log(f"Couldn't write {path}: {e}")
+        log(f"Recording UOAM's hub traffic to {path}")
+
+    def new_connection(self):
+        self.next_conn += 1
+        return {"id": self.next_conn, "detailed": 0}
+
+    def stamp(self, conn):
+        return f"{time.time() - self.start:9.3f} #{conn['id']}"
+
+    def event(self, conn, text):
+        self.hold(f"{self.stamp(conn)} {text}", None)
+
+    def pdu(self, conn, direction, pdu):
+        if len(pdu) < 16 or pdu[0] != 5:
+            self.event(conn, f"{direction} not RPC, {len(pdu)} bytes")
+            return
+        ptype, flags = pdu[2], pdu[3]
+        call_id = struct.unpack_from("<I", pdu, 12)[0]
+        opnum = None
+        if ptype == RPC_REQUEST and len(pdu) >= 24:
+            opnum = struct.unpack_from("<H", pdu, 22)[0]
+        pdu = bytearray(pdu)
+        if opnum is not None and flags & FIRST_FRAG:
+            # Every call UOAM makes, on both interfaces, starts with the
+            # group password[20] and its IP[4]
+            at = 24 + (16 if flags & OBJECT_UUID else 0)
+            if len(pdu) >= at + 24:
+                password = bytes(pdu[at:at + 20]).split(b"\0", 1)[0]
+                if password:
+                    self.secrets.add(password)
+                pdu[at:at + 24] = b"P" * 20 + b"I" * 4
+        text = (f"{self.stamp(conn)} {direction} {PTYPE_NAMES.get(ptype, ptype)} flags=0x{flags:02x} "
+                f"call={call_id}" + (f" opnum={opnum}" if opnum is not None else "") + f" len={len(pdu)}")
+        raw = None
+        if conn["detailed"] < self.DETAILED:
+            conn["detailed"] += 1
+            raw = bytes(pdu)
+        self.hold(text, raw)
+
+    def hold(self, text, raw):
+        self.held.append((text, raw))
+        if self.secrets:
+            self.flush()
+        elif len(self.held) > self.HOLD_LIMIT:
+            # No password seen yet: write what's held without the hex
+            self.held = [(t, None) for t, _ in self.held]
+            self.flush()
+
+    def mask(self, raw):
+        raw = bytearray(raw)
+        for secret in self.secrets:
+            at = raw.find(secret)
+            while at >= 0:
+                raw[at:at + len(secret)] = b"*" * len(secret)
+                at = raw.find(secret, at + len(secret))
+        return bytes(raw)
+
+    def flush(self):
+        out = []
+        for text, raw in self.held:
+            out.append(text)
+            if raw is not None:
+                raw = self.mask(raw)
+                out += ["            " + raw[i:i + 32].hex(" ") for i in range(0, len(raw), 32)]
+        self.held = []
+        if self.full or not out:
+            return
+        if self.lines + len(out) > self.MAX_LINES:
+            out = out[:max(0, self.MAX_LINES - self.lines)] + ["(capture full; stopped recording)"]
+            self.full = True
+            self.log("The capture is full; it's no longer recording")
+        self.lines += len(out)
+        try:
+            with open(self.path, "a", encoding="ascii", newline="\n") as f:
+                f.write("\n".join(out) + "\n")
+        except OSError:
+            pass
+
+    def close(self):
+        """Writes anything still held (hex dropped if the password never came)."""
+        if not self.secrets:
+            self.held = [(t, None) for t, _ in self.held]
+        self.flush()
+
+
+class PlayersFile:
+    """The other players, written to a text file the EC reads with LoadTextFile:
+
+      UOAM|<update number>
+      <facet>|<x>|<y>|<name>        one line per player, not including you
+    """
+
+    def __init__(self, out_path, log, verbose=False):
         self.out_path = out_path
         self.log = log
         self.verbose = verbose
         self.own_name = None
-        self.own_facet = None
         self.players = []
         self.update_number = 0
         self.unknown_facets = set()
-        self.connections = 0
-        self.expected_facet = None  # set by the bridge from the EC's map number
-
-    # --- player list --------------------------------------------------------
-
-    def on_call(self, direction, ptype, opnum, stub, pending):
-        if direction == "up" and ptype == RPC_REQUEST:
-            if opnum == OP_POSITION:
-                pos = parse_position(stub)
-                if pos:
-                    name, facet, _, _ = pos
-                    if name != self.own_name:
-                        self.log(f"UOAM is sending you as {name}")
-                        self.own_name = name
-                    if facet != self.own_facet:
-                        self.own_facet = facet
-                        self.check_own_facet()
-            return
-        if direction == "down" and ptype == RPC_RESPONSE and pending == OP_PLAYERS:
-            players = parse_players(stub)
-            if players is None:
-                self.log("Couldn't read a player list from the hub; skipped it")
-                return
-            self.set_players(players)
-
-    def check_own_facet(self):
-        want = FACET_LETTERS.get(self.expected_facet)
-        if self.own_facet and want and self.own_facet != want:
-            # fix_position_facet corrects it on the way to the hub
-            self.log(f"UOAM has you on map '{self.own_facet}', but the EC says '{want}'; "
-                     f"the bridge sends '{want}' to the hub instead")
 
     def set_players(self, players):
         others = []
@@ -256,23 +351,79 @@ class Relay:
         self.players = []
         self.write([])
 
+
+class Relay:
+    """Listens for UOAM, forwards to the hub, keeps the latest player list."""
+
+    def __init__(self, hub_host, hub_port, listen_port, out_path, log, verbose=False, capture=None):
+        self.capture = capture
+        self.hub = (hub_host, hub_port)
+        self.listen_port = listen_port
+        self.log = log
+        self.file = PlayersFile(out_path, log, verbose)
+        self.own_facet = None
+        self.connections = 0
+        self.expected_facet = None  # set by the bridge from the EC's map number
+
+    # --- player list --------------------------------------------------------
+
+    def on_call(self, direction, ptype, opnum, stub, pending):
+        if direction == "up" and ptype == RPC_REQUEST:
+            if opnum == OP_POSITION:
+                pos = parse_position(stub)
+                if pos:
+                    name, facet, _, _ = pos
+                    if name != self.file.own_name:
+                        self.log(f"UOAM is sending you as {name}")
+                        self.file.own_name = name
+                    if facet != self.own_facet:
+                        self.own_facet = facet
+                        self.check_own_facet()
+            return
+        if direction == "down" and ptype == RPC_RESPONSE and pending == OP_PLAYERS:
+            players = parse_players(stub)
+            if players is None:
+                self.log("Couldn't read a player list from the hub; skipped it")
+                return
+            self.file.set_players(players)
+
+    def check_own_facet(self):
+        want = FACET_LETTERS.get(self.expected_facet)
+        if self.own_facet and want and self.own_facet != want:
+            # fix_position_facet corrects it on the way to the hub
+            self.log(f"UOAM has you on map '{self.own_facet}', but the EC says '{want}'; "
+                     f"the bridge sends '{want}' to the hub instead")
+
+    def clear(self):
+        self.file.clear()
+
     # --- network ------------------------------------------------------------
 
-    async def pipe(self, direction, reader, writer, stream, pending):
+    async def pipe(self, direction, reader, writer, stream, pending, conn=None):
         # UOAM's own updates are passed on a whole PDU at a time, so the facet
         # letter can be corrected; the hub's replies are passed on as they come
         splitter = PduSplitter() if direction == "up" else None
+        recorder = PduSplitter() if conn and direction == "down" else None
         try:
             while True:
                 data = await reader.read(65536)
                 if not data:
+                    if conn:
+                        self.capture.event(conn, f"{direction}: " + ("UOAM" if direction == "up" else "hub")
+                                           + " closed the connection")
                     break
                 if splitter:
                     letter = FACET_LETTERS.get(self.expected_facet)
                     for pdu in splitter.feed(data):
-                        writer.write(fix_position_facet(pdu, letter))
+                        pdu = fix_position_facet(pdu, letter)
+                        writer.write(pdu)
+                        if conn:
+                            self.capture.pdu(conn, direction, pdu)
                 else:
                     writer.write(data)  # pass it on first; reading it never holds UOAM up
+                    if recorder:
+                        for pdu in recorder.feed(data):
+                            self.capture.pdu(conn, direction, pdu)
                 await writer.drain()
                 try:
                     for ptype, call_id, opnum, stub in stream.feed(data):
@@ -301,11 +452,18 @@ class Relay:
         self.connections += 1
         if self.connections == 1:
             self.log(f"UOAM linked through the bridge to {self.hub[0]}:{self.hub[1]}")
+        conn = None
+        if self.capture:
+            conn = self.capture.new_connection()
+            self.capture.event(conn, f"connected to {self.hub[0]}:{self.hub[1]}")
         pending = {}
         await asyncio.gather(
-            self.pipe("up", up_reader, down_writer, RpcStream(), pending),
-            self.pipe("down", down_reader, up_writer, RpcStream(), pending),
+            self.pipe("up", up_reader, down_writer, RpcStream(), pending, conn),
+            self.pipe("down", down_reader, up_writer, RpcStream(), pending, conn),
         )
+        if conn:
+            self.capture.event(conn, "connection ended")
+            self.capture.close()
         self.connections -= 1
         if self.connections == 0:
             self.log("UOAM unlinked from the hub")

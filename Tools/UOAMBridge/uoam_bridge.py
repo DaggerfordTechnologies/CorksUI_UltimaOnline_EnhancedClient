@@ -13,6 +13,10 @@ It also relays UOAM's link to its hub (uoam_relay.py): link UOAM to
 127.0.0.1 port 2000 instead of the hub, and the other players are written to
 logs/CorksUOAMBridge.txt for CorksUI to show on the EC map.
 
+Or, with --direct, the bridge links to the hub itself and UOAM isn't needed
+for the EC map (uoam_hub_client.py). Your name and group password go in
+CorksUOAMBridge.ini next to the bridge; it's made the first time.
+
 Run it while the EC is running, then start UOAM. Windows only, Python 3,
 standard library only.
 
@@ -20,9 +24,12 @@ standard library only.
     py uoam_bridge.py --log "D:\\...\\Ultima Online Enhanced\\logs\\pos.log"
     py uoam_bridge.py --hub uoamhub.classicuo.org:443   (the hub to relay to)
     py uoam_bridge.py --verbose       (print every message UOAM sends)
+    py uoam_bridge.py --capture       (record the hub traffic to logs/uoam_capture.txt)
+    py uoam_bridge.py --direct        (link to the hub without UOAM)
 """
 
 import argparse
+import configparser
 import ctypes
 import os
 import re
@@ -31,7 +38,8 @@ import sys
 import time
 from ctypes import wintypes
 
-from uoam_relay import Relay
+from uoam_hub_client import HubClient
+from uoam_relay import Capture, PlayersFile, Relay
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -140,20 +148,60 @@ MAP_INFO_EVERY = 5
 DEFAULT_HUB = "uoamhub.classicuo.org:443"
 DEFAULT_LISTEN_PORT = 2000
 PLAYERS_FILE = "CorksUOAMBridge.txt"  # next to pos.log
+CAPTURE_FILE = "uoam_capture.txt"  # next to pos.log, with --capture
+SETTINGS_FILE = "CorksUOAMBridge.ini"  # next to the bridge, for --direct
+SETTINGS_TEMPLATE = """; Corks' UOAM Bridge settings, for --direct (linking to the UOAM hub without UOAM).
+; Keep this file to yourself: it holds your UOAM group password.
+[hub]
+; Your name as the group sees it on the map (UOAM's "Name")
+name =
+; Your UOAM group's password (UOAM's "Password"; at most 19 characters)
+password =
+"""
 
 
 def log(msg):
     print(time.strftime("%H:%M:%S"), msg, flush=True)
 
 
-def default_log_path():
+def bridge_folder():
     # This script (or CorksUOAMBridge.exe) lives in <EC>\UserInterface\CorksUI\Tools\UOAMBridge.
     # In the .exe, __file__ is in a temporary folder, so use the .exe's own folder.
     if getattr(sys, "frozen", False):
-        here = os.path.dirname(os.path.abspath(sys.executable))
-    else:
-        here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.normpath(os.path.join(here, "..", "..", "..", "..", "logs", "pos.log"))
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def default_log_path():
+    return os.path.normpath(os.path.join(bridge_folder(), "..", "..", "..", "..", "logs", "pos.log"))
+
+
+def read_settings(path):
+    """(name, password) from the settings file, or None after saying what's missing.
+    Makes the file the first time."""
+    if not os.path.exists(path):
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(SETTINGS_TEMPLATE)
+            log(f"Made {path}: put your UOAM name and group password in it, then start the bridge again")
+        except OSError as e:
+            log(f"Couldn't make {path}: {e}")
+        return None
+    config = configparser.ConfigParser(interpolation=None)
+    try:
+        config.read(path, encoding="utf-8")
+    except configparser.Error as e:
+        log(f"Couldn't read {path}: {e}")
+        return None
+    name = config.get("hub", "name", fallback="").strip()
+    password = config.get("hub", "password", fallback="").strip()
+    if not name or not password:
+        log(f"Put your UOAM name and group password in {path}, then start the bridge again")
+        return None
+    if len(password.encode("latin-1", errors="replace")) > 19:
+        log(f"The password in {path} is longer than UOAM allows (19 characters)")
+        return None
+    return name, password
 
 
 def process_name(hwnd):
@@ -193,10 +241,11 @@ def window_title(hwnd):
 
 
 class Bridge:
-    def __init__(self, log_path, verbose, relay=None):
+    def __init__(self, log_path, verbose, relay=None, hub_client=None):
         self.log_path = log_path
         self.verbose = verbose
         self.relay = relay
+        self.hub_client = hub_client
         self.last_map_info = 0.0
         self.hwnd = None
         self.listeners = set()  # UOAM windows that sent REGISTER
@@ -232,6 +281,8 @@ class Bridge:
         new = tuple(int(n) for n in matches[-1])
         old = self.position
         self.position = new
+        if self.hub_client:
+            self.hub_client.position = new
         if old is None or old[0] != new[0]:
             log(f"Map {new[0]}, at {new[1]}, {new[2]}")
             self.send_map()
@@ -369,7 +420,10 @@ class Bridge:
             log("pos.log doesn't exist yet. It appears once you're logged in to the EC and move.")
         self.read_position()
         self.ec_window()
-        log("Ready. Start UOAM now. Press Ctrl+C here to stop.")
+        if self.hub_client:
+            log("Ready. Linked to the hub without UOAM; don't link UOAM to the hub too. Press Ctrl+C here to stop.")
+        else:
+            log("Ready. Start UOAM now. Press Ctrl+C here to stop.")
 
         msg = wintypes.MSG()
         while True:
@@ -391,20 +445,41 @@ def main():
     parser.add_argument("--hub", default=DEFAULT_HUB, help="the UOAM hub to relay to, as host:port (default %(default)s)")
     parser.add_argument("--listen-port", type=int, default=DEFAULT_LISTEN_PORT,
                         help="the port UOAM links to on 127.0.0.1 (default %(default)s)")
+    parser.add_argument("--capture", action="store_true",
+                        help="record UOAM's hub traffic to logs\\uoam_capture.txt (password and IP masked)")
+    parser.add_argument("--direct", action="store_true",
+                        help="link to the UOAM hub without UOAM; name and password in " + SETTINGS_FILE)
     parser.add_argument("--no-relay", action="store_true", help="don't relay UOAM's hub link (no other players on the EC map)")
     args = parser.parse_args()
 
     relay = None
-    if not args.no_relay:
-        host, _, port = args.hub.rpartition(":")
-        if not host or not port.isdigit():
-            print("--hub must be host:port, e.g. " + DEFAULT_HUB)
+    hub_client = None
+    host, _, port = args.hub.rpartition(":")
+    if not host or not port.isdigit():
+        print("--hub must be host:port, e.g. " + DEFAULT_HUB)
+        return 1
+    out = os.path.join(os.path.dirname(os.path.abspath(args.log)), PLAYERS_FILE)
+    if args.direct:
+        settings = read_settings(os.path.join(bridge_folder(), SETTINGS_FILE))
+        if not settings:
+            if getattr(sys, "frozen", False):
+                try:
+                    input("Press Enter to close.")
+                except EOFError:
+                    pass
             return 1
-        out = os.path.join(os.path.dirname(os.path.abspath(args.log)), PLAYERS_FILE)
-        relay = Relay(host, int(port), args.listen_port, out, log, args.verbose)
+        name, password = settings
+        hub_client = HubClient(host, int(port), name, password, PlayersFile(out, log, args.verbose),
+                               log, args.verbose)
+        hub_client.start()
+    elif not args.no_relay:
+        capture = None
+        if args.capture:
+            capture = Capture(os.path.join(os.path.dirname(os.path.abspath(args.log)), CAPTURE_FILE), log)
+        relay = Relay(host, int(port), args.listen_port, out, log, args.verbose, capture)
         relay.start()
 
-    bridge = Bridge(args.log, args.verbose, relay)
+    bridge = Bridge(args.log, args.verbose, relay, hub_client)
 
     def stop(*_):
         bridge.stopping = True
@@ -412,6 +487,8 @@ def main():
     # Ctrl+C can't interrupt the Windows message loop, so it sets a flag instead
     signal.signal(signal.SIGINT, stop)
     result = bridge.run()
+    if hub_client:
+        hub_client.stop()  # leaves the hub, so you drop off the group's maps
     if relay:
         relay.clear()  # so the EC map doesn't keep showing players
     log("Stopped")
