@@ -1,16 +1,20 @@
 @echo off
 rem Builds CorksUOAMBridge.exe (the bridge with Python built in) into this folder.
-rem Needs Python 3.8+; PyInstaller is installed into a temporary folder, not your Python.
+rem Needs Python 3.8+; PyInstaller is installed into a build folder of its own, not your Python.
+rem The folder is kept out of %TEMP%, where Windows' cleanup can delete parts of it.
 setlocal
 set "HERE=%~dp0"
-set "WORK=%TEMP%\CorksUOAMBridgeBuild"
+set "WORK=%LOCALAPPDATA%\CorksUOAMBridgeBuild"
 where py >nul 2>nul && (set "PY=py -3") || (set "PY=python")
 
-if not exist "%WORK%\venv\Scripts\python.exe" (
-    echo Setting up PyInstaller in %WORK% ...
-    %PY% -m venv "%WORK%\venv" || goto failed
-    "%WORK%\venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q pyinstaller || goto failed
-)
+rem Set up (again) unless PyInstaller is there and works
+"%WORK%\venv\Scripts\python.exe" -c "import PyInstaller" >nul 2>nul && goto build
+echo Setting up PyInstaller in %WORK% ...
+if exist "%WORK%\venv" rmdir /s /q "%WORK%\venv"
+%PY% -m venv "%WORK%\venv" || goto failed
+"%WORK%\venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q pyinstaller || goto failed
+
+:build
 
 "%WORK%\venv\Scripts\python.exe" -m PyInstaller --onefile --console --name CorksUOAMBridge ^
     --distpath "%HERE%." --workpath "%WORK%\work" --specpath "%WORK%" --paths "%HERE%." ^
