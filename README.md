@@ -17,7 +17,7 @@ Custom lightweight user interface additions for the **Ultima Online Enhanced Cli
   - [Corks' Combat Meter](#corks-combat-meter)
   - [Jewelry Box Search](#jewelry-box-search)
   - [Map Window Changes](#map-window-changes)
-  - [UOAM Bridge](#uoam-bridge)
+  - [Corks' Map Manager](#corks-map-manager)
 - [Actions Reference](#actions-reference)
 - [Saved Settings](#saved-settings)
 - [File Layout](#file-layout)
@@ -325,37 +325,15 @@ The jewelry box only sends the page you're looking at, so other pages can't be s
 - **Zoom:** your saved zoom level is restored when the map opens, with an adjusted default if none is saved.
 - The combo box, lock and tilt settings are saved between sessions.
 
-### UOAM Bridge
+### Corks' Map Manager
 
-The UOAM Bridge puts an Enhanced Client player in a [UOAM](https://uoguide.com/UOAM) (UO Automap) group, alongside classic client and ClassicUO players, and shows the rest of the group on the EC's own Atlas and radar. It logs into the UOAM hub itself, the same way UOAM does, so UOAM isn't needed. Your position comes from `logs/pos.log`, which the EC writes as you move (see [Map Window Changes](#map-window-changes)).
+CorksUI can show the other players in your [UOAM](https://uoguide.com/UOAM) (UO Automap) group on the EC's own Atlas and radar, and put you on their UOAM maps. The app that links to the UOAM hub, **Corks' Map Manager** (`CorksMapManager.exe`), is now a separate project: the `Corks_Map_Manager` repository. See its README for setting it up.
 
-**Using it:**
+What CorksUI does for it:
 
-1. Log in to the EC.
-2. Download `CorksUOAMBridge.exe` from the [Releases page](https://github.com/DaggerfordTechnologies/CorksUI_UltimaOnline_EnhancedClient/releases) and put it in `Tools/UOAMBridge`. Double-click it to open the bridge's window. It has Python built in, so nothing needs installing.
-
-   If you have [Python](https://www.python.org/downloads/) 3.8 or newer, you can run the script instead: double-click `Start UOAM Bridge.bat` for the same window.
-3. If Windows or your antivirus warns about `CorksUOAMBridge.exe`, that's common for programs packaged this way that aren't signed. You can run the script with Python instead.
-4. Fill in your UOAM name and group password.
-5. Press **Start bridge** (F5).
-
-If you also run UOAM, don't link it to the hub, or you'll be on the map twice.
-
-The cards along the top show whether the EC is running, your position, the hub link and how many of your group are on the EC map; the group is listed below them, with the players on your facet in blue. **Activity** shows what the bridge is doing. The hub is `uoamhub.classicuo.org:443` unless your group uses another one. The bridge finds `logs/pos.log` from its own location; if you moved it, choose the file with **Browse**. Tick **Start the bridge when this window opens** to have it start by itself.
-
-Settings, including your group password, are kept in `Tools/UOAMBridge/CorksUOAMBridge.ini`. Keep that file to yourself; it's left out of git.
-
-Leave the bridge running while you play. Stopping it tells the hub you've left, so you drop off the group's maps straight away. The bridge also opens a UOAssist window (`UOASSIST-TP-MSG-WND`), which lets an unlinked UOAM on the same PC follow you. Only one can be open at a time, so close UOAssist or Razor first; the bridge says so if one is already open.
-
-**From a command prompt:** `py uoam_bridge.py` runs the bridge without its window, and so does `Start UOAM Bridge.bat` given any option. Without options it relays: link UOAM to server `127.0.0.1`, port `2000`, and the bridge passes the link on to the hub, correcting your facet (UOAM doesn't pick up facet changes from the bridge) and reading the group for the EC map. `--direct` links to the hub without UOAM (name and password from `CorksUOAMBridge.ini`), `--log "D:\...\logs\pos.log"` gives the path to `pos.log`, `--hub host:port` picks another hub, `--capture` records UOAM's hub traffic to `logs/uoam_capture.txt` with the password and IP masked, and `--no-relay` only lets UOAM follow you. Press **Ctrl+C** to stop.
-
-**Other players on the EC map:** each player in your UOAM group who is on the facet you're viewing appears on the Atlas and radar as a light blue party icon with their name. Hover over one for their location. They update about every 3 seconds and disappear about 30 seconds after the bridge is closed. The bridge writes them to `logs/CorksUOAMBridge.txt`, and `Source/CorksUOAMBridge.lua` reads that file.
-
-**Ter Mur:** UOAM has no code for Ter Mur, so it reports players there as being on Felucca, at their Ter Mur coordinates. The bridge does the same for you while you're on Ter Mur, so the group sees you the way they see UOAM players there. Because the hub doesn't say which facet those players are really on, a Felucca player within Ter Mur's bounds (x below 1280) shows on both the EC's Felucca and Ter Mur maps, and the bridge window lists them as "Felucca / Ter Mur". So someone in the west of Felucca, around Yew or Jhelom, can also appear on your Ter Mur map.
-
-**What works:** position and facet. **What doesn't:** height is always reported as 0, and other UOAssist features (stats, skills, macros) aren't supported. Text UOAM sends to the game, such as UOAM chat, is printed in the bridge window, because the EC can't receive text from outside programs.
-
-**Detailed activity** in the window (or `--verbose`) shows every request UOAM sends, which helps if something isn't working.
+- **Your position:** the map writes your facet and location to `logs/pos.log` as you move (see [Map Window Changes](#map-window-changes)), and the app reads it.
+- **The group on the map:** the app writes the group to `logs/CorksUOAMBridge.txt`, and `Source/CorksMapManager.lua` reads it every couple of seconds. Each player on the facet you're viewing appears on the Atlas and radar as a light blue party icon with their name; hover over one for their location. They disappear about 30 seconds after the app is closed.
+- **Where the code lives:** `Source/CorksMapManager.lua` is a copy. Its master copy, and its tests, are in the `Corks_Map_Manager` repository (`ec/Source`). Change it there, then run that repository's `copy_to_ui.bat` to copy it here. CorksUI only loads it (`Interface.xml`) and calls it each frame (`Interface.Update`).
 
 ## Actions Reference
 
@@ -427,7 +405,7 @@ CorksUI/
 │   ├── CorksChatFilter.xml    Corks' Chat Filter window (30 rows defined up front)
 │   ├── CorksJewelrySearch.lua Jewelry box search: reads the open box's items, matching, remembered pages, covers
 │   ├── CorksJewelrySearch.xml Jewelry box search bar and the cover template
-│   ├── CorksUOAMBridge.lua    Other UOAM players on the Atlas and radar, read from the UOAM Bridge's file
+│   ├── CorksMapManager.lua    Other UOAM players on the Atlas and radar (copied from Corks_Map_Manager)
 │   ├── CorksAlerts.lua        Center screen alerts: game messages, switching stock alerts off, window
 │   ├── CorksAlerts.xml        Corks' Alerts window (50 rows defined up front)
 │   ├── CorksLootTags.lua      Loot tags: reads item properties, tags and tints container grid slots, window
@@ -440,16 +418,8 @@ CorksUI/
 ├── Textures/
 │   └── cst_*.dds              Repair popup and alert graphics
 └── Tools/
-    ├── AlertTextures/
-    │   └── make_alert_textures.py  Makes the Corks' Alerts graphics (not loaded by the client)
-    └── UOAMBridge/
-        ├── uoam_bridge.py     UOAM Bridge: lets UOAM follow the EC player (not loaded by the client)
-        ├── uoam_bridge_gui.py The bridge's window
-        ├── uoam_relay.py      Relays UOAM's hub link and reads the group's positions from it
-        ├── uoam_hub_client.py Links to the UOAM hub without UOAM (direct link)
-        ├── Start UOAM Bridge.bat  Double-click launcher for the bridge's window (needs Python)
-        ├── CorksUOAMBridge.exe    The bridge's window with Python built in (from Releases or build_exe.bat)
-        └── build_exe.bat          Rebuilds CorksUOAMBridge.exe after changing the bridge
+    └── AlertTextures/
+        └── make_alert_textures.py  Makes the Corks' Alerts graphics (not loaded by the client)
 ```
 
 ## Development Notes
@@ -465,12 +435,10 @@ A few things about the client's Lua environment that come up when working on thi
   - `luacheck .` looks for misspelled names and accidental globals. `.luacheckrc` lists the client's and the default UI's globals.
   - `lua5.1 tests/test_chatfilter.lua` runs the chat filter tests against stand-ins for the client's chat log, overhead text and settings functions. It runs everything twice, once for a chat log that counts entries from 0 (what the client does) and once from 1 (what the docs say).
   - `lua5.1 tests/test_jewelrysearch.lua` runs the jewelry box search tests.
-  - `lua5.1 tests/test_uoambridge.lua` runs the tests for reading the UOAM Bridge's player file.
   - `lua5.1 tests/test_alerts.lua` runs the Corks' Alerts tests. They also check that each alert graphic is listed in `CorksTextures.xml` and its file is the size `CorksAlerts.TEXTURES` says.
   - `lua5.1 tests/test_loottags.lua` runs the Loot Tags tests against a stand-in for the stock container code.
   - `lua5.1 tests/test_combatdump.lua` runs the `/combatdump` tests.
   - `lua5.1 tests/test_combatmeter.lua` runs the Combat Meter tests, including the orders hit points and damage numbers arrived in during real fights.
 - **`/combatdump`** (dev tool) records what the client sends for damage. Type it in chat to start and again to stop. Each damage number (with every field of the client's `Damage` table, the mobile's name and whether it's your target) and each change to your own hit points is written to `logs/CorksCombatDump.log`, and stopping prints a summary in chat.
 - **Changing the alert graphics:** edit the text, font or colors in `Tools/AlertTextures/make_alert_textures.py` and run it with Python 3 and Pillow (`pip install pillow`). It writes the `.dds` files to `Textures/` and prints their sizes; copy any new sizes into `CorksAlerts.TEXTURES`. It also writes `preview.png` next to the script so you can check them by eye.
-- **Rebuilding the UOAM Bridge `.exe`:** after changing any of the bridge's `.py` files, run `Tools/UOAMBridge/build_exe.bat`. It builds the window (`uoam_bridge_gui.py`). It installs PyInstaller into `%LOCALAPPDATA%\CorksUOAMBridgeBuild` the first time, not into your own Python, and writes a new `CorksUOAMBridge.exe` next to the script. The `.exe` is left out of git (`.gitignore`); attach it to a GitHub release instead.
 - **The client differs from its docs in places:** `TextLogGetEntry` counts from 0, and `WStringToString` errors on a number. Errors inside the message handlers are swallowed by `pcall`, so mistakes like these show up as features silently doing nothing.

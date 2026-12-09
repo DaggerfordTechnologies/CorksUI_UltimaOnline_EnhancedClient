@@ -175,7 +175,7 @@
 		<Script file="Source/CorksBuffRestore.lua"/>
 		<Script file="Source/CorksChatFilter.lua"/>
 		<Script file="Source/CorksJewelrySearch.lua"/>
-		<Script file="Source/CorksUOAMBridge.lua"/>
+		<Script file="Source/CorksMapManager.lua"/>
 		<Script file="Source/CorksAlerts.lua"/>
 		<Script file="Source/CorksLootTags.lua"/>
 		<Script file="Source/CorksCombatMeter.lua"/>

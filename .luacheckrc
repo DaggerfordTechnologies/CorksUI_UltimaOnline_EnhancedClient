@@ -37,7 +37,7 @@ globals = {
 	"CorksLootTags",
 	"CorksTargeting",
 	"CorksTimers",
-	"CorksUOAMBridge",
+	"CorksMapManager",
 }
 
 -- Globals from the client and the default UI. CorksUI replaces functions on several

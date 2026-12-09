@@ -726,9 +726,6 @@ function Interface.CreateWindows()
 	-- Jewelry box search tells a page change from closing the box by its button clicks
 	hooked, hookErr = pcall(CorksJewelrySearch.InstallClickHook)
 	Interface.ErrorTracker(hooked, hookErr)
-	-- Other UOAM players on the map, from the UOAM Bridge (MapCommon loads after it)
-	hooked, hookErr = pcall(CorksUOAMBridge.InstallMapHook)
-	Interface.ErrorTracker(hooked, hookErr)
 	-- Corks' Alerts can turn off the default UI's center screen alerts
 	hooked, hookErr = pcall(CorksAlerts.InstallHook)
 	Interface.ErrorTracker(hooked, hookErr)
@@ -1109,8 +1106,8 @@ function Interface.Update( timePassed )
 	ok, err = pcall(CorksJewelrySearch.OnUpdate, timePassed)
 	Interface.ErrorTracker(ok, err)
 
-	-- Other UOAM players' positions, written by the UOAM Bridge
-	ok, err = pcall(CorksUOAMBridge.OnUpdate, timePassed)
+	-- Other UOAM players on the map (Corks' Map Manager; it adds its map hook itself)
+	ok, err = pcall(CorksMapManager.OnUpdate, timePassed)
 	Interface.ErrorTracker(ok, err)
 
 	-- Gear Watcher repair popup; checks even while the Gear Watcher is closed
