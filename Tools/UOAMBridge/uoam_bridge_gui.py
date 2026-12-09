@@ -25,7 +25,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import uoam_bridge as ub
 from uoam_hub_client import HubClient
-from uoam_relay import Capture, PlayersFile, Relay
+from uoam_relay import PlayersFile
 
 APP = "Corks' UOAM Bridge"
 README_URL = "https://github.com/DaggerfordTechnologies/CorksUI_UltimaOnline_EnhancedClient#uoam-bridge"
@@ -33,7 +33,6 @@ MAPS = {0: "Felucca", 1: "Trammel", 2: "Ilshenar", 3: "Malas", 4: "Tokuno", 5: "
 
 MODES = [
     ("direct", "Direct link", "The bridge links to the UOAM hub itself. UOAM isn't needed."),
-    ("relay", "Through UOAM", "Link UOAM to 127.0.0.1; the bridge passes it on to the hub."),
     ("follow", "UOAM follows only", "UOAM tracks you. The group isn't shown on the EC map."),
 ]
 
@@ -53,8 +52,7 @@ def px(n):
     return int(round(n * SCALE))
 
 DEFAULTS = {
-    "mode": "direct", "hub": ub.DEFAULT_HUB, "listen_port": str(ub.DEFAULT_LISTEN_PORT),
-    "log": ub.default_log_path(), "autostart": "no", "capture": "no", "verbose": "no",
+    "mode": "direct", "hub": ub.DEFAULT_HUB, "log": ub.default_log_path(), "autostart": "no", "verbose": "no",
 }
 
 
@@ -110,7 +108,7 @@ class Session:
     def __init__(self, settings):
         self.s = settings
         self.mode = settings["mode"]
-        self.bridge = self.relay = self.hub_client = self.capture = self.file = None
+        self.bridge = self.hub_client = self.file = None
         self.thread = None
 
     def start(self):
@@ -118,9 +116,6 @@ class Session:
         host, _, port = s["hub"].strip().rpartition(":")
         if not host or not port.isdigit() or not 0 < int(port) < 65536:
             raise ValueError(f"The hub should be host:port, like {ub.DEFAULT_HUB}")
-        listen_port = s["listen_port"].strip()
-        if self.mode == "relay" and (not listen_port.isdigit() or not 0 < int(listen_port) < 65536):
-            raise ValueError("The UOAM port should be a number, like 2000")
         log_path = s["log"].strip()
         if not log_path:
             raise ValueError("Choose the EC's logs\\pos.log")
@@ -135,15 +130,8 @@ class Session:
             self.file = PlayersFile(out, ub.log, verbose)
             self.hub_client = HubClient(host, int(port), s["name"], s["password"], self.file, ub.log, verbose)
             self.hub_client.start()
-        elif self.mode == "relay":
-            if s["capture"] == "yes":
-                self.capture = Capture(os.path.join(os.path.dirname(os.path.abspath(log_path)),
-                                                    ub.CAPTURE_FILE), ub.log)
-            self.relay = Relay(host, int(port), int(listen_port), out, ub.log, verbose, self.capture)
-            self.file = self.relay.file
-            self.relay.start()
 
-        self.bridge = ub.Bridge(log_path, verbose, self.relay, self.hub_client)
+        self.bridge = ub.Bridge(log_path, verbose, None, self.hub_client)
         self.bridge.stop_hint = ""
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
@@ -164,10 +152,6 @@ class Session:
             self.thread.join(timeout=3)
         if self.hub_client:
             self.hub_client.stop()  # leaves the hub, so you drop off the group's maps
-        if self.relay:
-            self.relay.stop()
-        if self.capture:
-            self.capture.close()
 
 
 # --- widgets ----------------------------------------------------------------------
@@ -334,8 +318,6 @@ class App:
         b = tk.Menu(m, tearoff=False)
         b.add_command(label="Start", command=self.start, accelerator="F5")
         b.add_command(label="Stop", command=self.stop, accelerator="Shift+F5")
-        b.add_separator()
-        b.add_command(label="Copy UOAM link address", command=self.copy_link_address)
         m.add_cascade(label="Bridge", menu=b)
         self.bridge_menu = b
         v = tk.Menu(m, tearoff=False)
@@ -404,7 +386,7 @@ class App:
         form = tk.Frame(left, bg=C["panel"])
         form.pack(fill="x")
         form.columnconfigure(1, weight=1)
-        self.v = {k: tk.StringVar() for k in ("name", "password", "hub", "listen_port", "log")}
+        self.v = {k: tk.StringVar() for k in ("name", "password", "hub", "log")}
         self.fields = {}
 
         def field(row, label, key, **kw):
@@ -423,17 +405,15 @@ class App:
                                                show="" if self.show_pw.get() else "•"))
         self.show_pw_box.grid(row=1, column=2, padx=(8, 0))
         field(2, "Hub", "hub")
-        field(3, "UOAM port", "listen_port", width=8)
-        field(4, "pos.log", "log")
+        field(3, "pos.log", "log")
         self.browse = FlatButton(form, "Browse", self.browse_log, C["field"], C["line"], fg=C["text"],
                                  font=(FONT, 9), padx=10, pady=4)
-        self.browse.grid(row=4, column=2, padx=(8, 0))
+        self.browse.grid(row=3, column=2, padx=(8, 0))
 
         self.section(left, "Options").pack(fill="x", pady=(18, 4))
-        self.opt = {k: tk.BooleanVar() for k in ("autostart", "capture", "verbose")}
+        self.opt = {k: tk.BooleanVar() for k in ("autostart", "verbose")}
         self.opt_boxes = {}
         for key, text in (("autostart", "Start the bridge when this window opens"),
-                          ("capture", "Record UOAM's hub traffic (troubleshooting)"),
                           ("verbose", "Detailed activity")):
             box = ttk.Checkbutton(left, text=text, variable=self.opt[key], style="Dark.TCheckbutton")
             box.pack(anchor="w", pady=2)
@@ -522,11 +502,10 @@ class App:
         running = bool(self.session) or self.busy
         state = "disabled" if running else "!disabled"
         needs = {"name": self.mode == "direct", "password": self.mode == "direct",
-                 "hub": self.mode != "follow", "listen_port": self.mode == "relay", "log": True}
+                 "hub": self.mode == "direct", "log": True}
         for key, entry in self.fields.items():
             entry.state([state if needs[key] and not running else "disabled"])
         self.show_pw_box.state(["!disabled" if self.mode == "direct" and not running else "disabled"])
-        self.opt_boxes["capture"].state(["!disabled" if self.mode == "relay" and not running else "disabled"])
         self.opt_boxes["verbose"].state([state])
         self.browse.set_enabled(not running)
         for card in self.mode_cards.values():
@@ -668,14 +647,6 @@ class App:
                 self.card_hub.set(C["green"], "Linked", f"as {s.s['name']}")
             else:
                 self.card_hub.set(C["amber"], "Linking…", hub)
-        elif s.mode == "relay":
-            port = s.s["listen_port"]
-            if s.relay.connections:
-                self.card_hub.set(C["green"], "UOAM linked", f"through 127.0.0.1:{port}")
-            elif s.relay.listening:
-                self.card_hub.set(C["amber"], "Waiting for UOAM", f"Link UOAM to 127.0.0.1 port {port}")
-            else:
-                self.card_hub.set(C["red"], "Not listening", f"Port {port} is busy?")
         else:
             following = bool(s.bridge and s.bridge.listeners)
             self.card_hub.set(C["green"] if following else C["amber"],
@@ -782,22 +753,12 @@ class App:
         except OSError as e:
             self.log_line(f"Couldn't open {folder}: {e}", "bad")
 
-    def copy_link_address(self):
-        port = self.v["listen_port"].get().strip() or str(ub.DEFAULT_LISTEN_PORT)
-        self.root.clipboard_clear()
-        self.root.clipboard_append(f"127.0.0.1:{port}")
-        self.log_line(f"Copied 127.0.0.1:{port}. In UOAM, link to server 127.0.0.1, port {port}.", "muted")
-
     def show_help(self):
         messagebox.showinfo(f"{APP}: how the modes work", (
             "Direct link\n"
             "The bridge logs into the UOAM hub with your name and group password, "
             "sends your EC position and puts the group on the EC map. UOAM isn't needed; "
             "if you run it too, don't link it to the hub, or you'll be there twice.\n\n"
-            "Through UOAM\n"
-            "Start UOAM and link it to server 127.0.0.1, port 2000 (Bridge > Copy UOAM "
-            "link address). The bridge passes the link on to the hub, fixes your facet, "
-            "and puts the group on the EC map.\n\n"
             "UOAM follows only\n"
             "UOAM tracks your EC player through the UOAssist window and links to the hub "
             "itself. The group only shows in UOAM.\n\n"
