@@ -364,6 +364,11 @@ class Relay:
         self.own_facet = None
         self.connections = 0
         self.expected_facet = None  # set by the bridge from the EC's map number
+        self.writers = set()  # both sides of every link, so stop() can close them
+        self.loop = None
+        self.server = None
+        self.thread = None
+        self.listening = False
 
     # --- player list --------------------------------------------------------
 
@@ -450,6 +455,7 @@ class Relay:
             up_writer.close()
             return
         self.connections += 1
+        self.writers.update((up_writer, down_writer))
         if self.connections == 1:
             self.log(f"UOAM linked through the bridge to {self.hub[0]}:{self.hub[1]}")
         conn = None
@@ -464,21 +470,48 @@ class Relay:
         if conn:
             self.capture.event(conn, "connection ended")
             self.capture.close()
+        self.writers.difference_update((up_writer, down_writer))
         self.connections -= 1
         if self.connections == 0:
             self.log("UOAM unlinked from the hub")
             self.clear()
 
     async def serve(self):
+        self.loop = asyncio.get_running_loop()
         try:
             server = await asyncio.start_server(self.handle, "127.0.0.1", self.listen_port)
         except OSError as e:
             self.log(f"Couldn't listen on 127.0.0.1:{self.listen_port} ({e}); other players won't be shown")
             return
+        self.server = server
+        self.listening = True
         self.log(f"For other players on the EC map, link UOAM to 127.0.0.1 port {self.listen_port}")
-        async with server:
-            await server.serve_forever()
+        try:
+            async with server:
+                await server.serve_forever()
+        except asyncio.CancelledError:
+            pass  # stop() closed the server
+        finally:
+            self.listening = False
 
     def start(self):
         self.clear()
-        threading.Thread(target=lambda: asyncio.run(self.serve()), daemon=True).start()
+        self.thread = threading.Thread(target=lambda: asyncio.run(self.serve()), daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        """Stops listening and drops UOAM's links (UOAM can link to the hub itself)."""
+        loop = self.loop
+        if loop and not loop.is_closed():
+            def shut():
+                if self.server:
+                    self.server.close()
+                for writer in list(self.writers):
+                    writer.close()
+            try:
+                loop.call_soon_threadsafe(shut)
+            except RuntimeError:
+                pass  # the loop has just ended
+        if self.thread:
+            self.thread.join(timeout=5)
+        self.clear()

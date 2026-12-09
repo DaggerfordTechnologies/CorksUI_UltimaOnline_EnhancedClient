@@ -334,25 +334,31 @@ UOAM can't read the Enhanced Client directly. It gets positions through the UOAs
 **Using it:**
 
 1. Log in to the EC.
-2. Download `CorksUOAMBridge.exe` from the [Releases page](https://github.com/DaggerfordTechnologies/CorksUI_UltimaOnline_EnhancedClient/releases) and put it in `Tools/UOAMBridge`. Run the bridge by double-clicking it. It has Python built in, so nothing needs installing.
+2. Download `CorksUOAMBridge.exe` from the [Releases page](https://github.com/DaggerfordTechnologies/CorksUI_UltimaOnline_EnhancedClient/releases) and put it in `Tools/UOAMBridge`. Double-click it to open the bridge's window. It has Python built in, so nothing needs installing.
 
-   If you have [Python](https://www.python.org/downloads/) 3.8 or newer, you can run the script instead: double-click `Start UOAM Bridge.bat`, or from a command prompt in that folder run `py uoam_bridge.py`.
-
-   The bridge finds `logs/pos.log` from its own location, so keep it in `Tools/UOAMBridge`. If you moved it, give the path: `CorksUOAMBridge.exe --log "D:\...\Ultima Online Enhanced\logs\pos.log"`. Other options (`--verbose`, `--hub`) work the same for the `.exe` and the script.
+   If you have [Python](https://www.python.org/downloads/) 3.8 or newer, you can run the script instead: double-click `Start UOAM Bridge.bat` for the same window.
 3. If Windows or your antivirus warns about `CorksUOAMBridge.exe`, that's common for programs packaged this way that aren't signed. You can run the script with Python instead.
-4. Start UOAM and link it to **server `127.0.0.1`, port `2000`**, with your usual name and password. The bridge passes the link on to the UOAM hub (`uoamhub.classicuo.org`, port 443) unchanged, so UOAM works as usual, and the other players also appear on the EC map. If your group uses another hub, start the bridge with `--hub host:port`.
+4. Under **How to link**, pick one:
+   - **Direct link:** the bridge logs into the UOAM hub itself, so UOAM isn't needed. Fill in your UOAM name and group password. If you also run UOAM, don't link it to the hub, or you'll be on the map twice.
+   - **Through UOAM:** start UOAM and link it to **server `127.0.0.1`, port `2000`**, with your usual name and password (**Bridge > Copy UOAM link address**). The bridge passes the link on to the hub unchanged, so UOAM works as usual.
+   - **UOAM follows only:** UOAM follows you and links to the hub itself, but the other players only show in UOAM, not on the EC map.
+5. Press **Start bridge** (F5).
 
-   Linking UOAM straight to the hub also works, but then the other players only show in UOAM, not on the EC map.
+The cards along the top show whether the EC is running, your position, the hub link and how many of your group are on the EC map; the group is listed below them, with the players on your facet in blue. **Activity** shows what the bridge is doing. The hub is `uoamhub.classicuo.org:443` unless your group uses another one. The bridge finds `logs/pos.log` from its own location; if you moved it, choose the file with **Browse**. Tick **Start the bridge when this window opens** to have it start by itself.
 
-UOAM follows you as you move. UOAM doesn't pick up facet changes from the bridge, so when it's linked through the bridge, the bridge corrects your facet in the updates UOAM sends to the hub, and the rest of the group sees you on the right one. If UOAM was already running, it connects to the bridge by itself within a few seconds.
+Settings, including your group password, are kept in `Tools/UOAMBridge/CorksUOAMBridge.ini`. Keep that file to yourself; it's left out of git.
 
-Leave the bridge window open while you play; it should say `Ready` and then `UOAM connected`. Close it, or press **Ctrl+C** in it, to stop. Only one UOAssist window can be open at a time, so close UOAssist or Razor first; the bridge says so if one is already open.
+UOAM doesn't pick up facet changes from the bridge, so when it's linked through the bridge, the bridge corrects your facet in what UOAM sends to the hub, and the rest of the group sees you on the right one. If UOAM was already running, it connects to the bridge by itself within a few seconds. In a direct link, stopping the bridge tells the hub you've left, so you drop off the group's maps straight away.
+
+Leave the bridge running while you play. Only one UOAssist window can be open at a time, so close UOAssist or Razor first; the bridge says so if one is already open.
+
+**From a command prompt:** `py uoam_bridge.py` runs the bridge without its window, and so does `Start UOAM Bridge.bat` given any option. `--direct` links to the hub without UOAM (name and password from `CorksUOAMBridge.ini`), `--log "D:\...\logs\pos.log"` gives the path to `pos.log`, `--hub host:port` picks another hub, `--capture` records UOAM's hub traffic to `logs/uoam_capture.txt` with the password and IP masked, and `--no-relay` is the follow-only mode. Press **Ctrl+C** to stop.
 
 **Other players on the EC map:** each player in your UOAM group who is on the facet you're viewing appears on the Atlas and radar as a light blue party icon with their name. Hover over one for their location. They update about every 5 seconds, as UOAM fetches them from the hub, and disappear about 30 seconds after the bridge or UOAM is closed. The bridge writes them to `logs/CorksUOAMBridge.txt`, and `Source/CorksUOAMBridge.lua` reads that file. Players on Ter Mur aren't shown, because UOAM has no code for that facet.
 
 **What works:** position and facet. **What doesn't:** height is always reported as 0, and other UOAssist features (stats, skills, macros) aren't supported. Text UOAM sends to the game, such as UOAM chat, is printed in the bridge window, because the EC can't receive text from outside programs.
 
-`--verbose` prints every request UOAM sends, which helps if something isn't working.
+**Detailed activity** in the window (or `--verbose`) shows every request UOAM sends, which helps if something isn't working.
 
 ## Actions Reference
 
@@ -441,9 +447,11 @@ CorksUI/
     │   └── make_alert_textures.py  Makes the Corks' Alerts graphics (not loaded by the client)
     └── UOAMBridge/
         ├── uoam_bridge.py     UOAM Bridge: lets UOAM follow the EC player (not loaded by the client)
+        ├── uoam_bridge_gui.py The bridge's window
         ├── uoam_relay.py      Relays UOAM's hub link and reads the group's positions from it
-        ├── Start UOAM Bridge.bat  Double-click launcher for the bridge script (needs Python)
-        ├── CorksUOAMBridge.exe    The bridge with Python built in (from Releases or build_exe.bat; not in git)
+        ├── uoam_hub_client.py Links to the UOAM hub without UOAM (direct link)
+        ├── Start UOAM Bridge.bat  Double-click launcher for the bridge's window (needs Python)
+        ├── CorksUOAMBridge.exe    The bridge's window with Python built in (from Releases or build_exe.bat)
         └── build_exe.bat          Rebuilds CorksUOAMBridge.exe after changing the bridge
 ```
 
@@ -467,5 +475,5 @@ A few things about the client's Lua environment that come up when working on thi
   - `lua5.1 tests/test_combatmeter.lua` runs the Combat Meter tests, including the orders hit points and damage numbers arrived in during real fights.
 - **`/combatdump`** (dev tool) records what the client sends for damage. Type it in chat to start and again to stop. Each damage number (with every field of the client's `Damage` table, the mobile's name and whether it's your target) and each change to your own hit points is written to `logs/CorksCombatDump.log`, and stopping prints a summary in chat.
 - **Changing the alert graphics:** edit the text, font or colors in `Tools/AlertTextures/make_alert_textures.py` and run it with Python 3 and Pillow (`pip install pillow`). It writes the `.dds` files to `Textures/` and prints their sizes; copy any new sizes into `CorksAlerts.TEXTURES`. It also writes `preview.png` next to the script so you can check them by eye.
-- **Rebuilding the UOAM Bridge `.exe`:** after changing `uoam_bridge.py` or `uoam_relay.py`, run `Tools/UOAMBridge/build_exe.bat`. It installs PyInstaller into `%TEMP%\CorksUOAMBridgeBuild` the first time, not into your own Python, and writes a new `CorksUOAMBridge.exe` next to the script. The `.exe` is left out of git (`.gitignore`); attach it to a GitHub release instead.
+- **Rebuilding the UOAM Bridge `.exe`:** after changing any of the bridge's `.py` files, run `Tools/UOAMBridge/build_exe.bat`. It builds the window (`uoam_bridge_gui.py`). It installs PyInstaller into `%LOCALAPPDATA%\CorksUOAMBridgeBuild` the first time, not into your own Python, and writes a new `CorksUOAMBridge.exe` next to the script. The `.exe` is left out of git (`.gitignore`); attach it to a GitHub release instead.
 - **The client differs from its docs in places:** `TextLogGetEntry` counts from 0, and `WStringToString` errors on a number. Errors inside the message handlers are swallowed by `pcall`, so mistakes like these show up as features silently doing nothing.

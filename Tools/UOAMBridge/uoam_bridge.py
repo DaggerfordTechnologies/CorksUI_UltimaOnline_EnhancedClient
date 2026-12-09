@@ -86,6 +86,10 @@ user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
 user32.DispatchMessageW.restype = LRESULT
 user32.PostQuitMessage.argtypes = [ctypes.c_int]
 user32.IsWindow.argtypes = [wintypes.HWND]
+user32.DestroyWindow.argtypes = [wintypes.HWND]
+user32.DestroyWindow.restype = wintypes.BOOL
+user32.UnregisterClassW.argtypes = [wintypes.LPCWSTR, wintypes.HINSTANCE]
+user32.UnregisterClassW.restype = wintypes.BOOL
 user32.IsWindow.restype = wintypes.BOOL
 user32.IsWindowVisible.argtypes = [wintypes.HWND]
 user32.IsWindowVisible.restype = wintypes.BOOL
@@ -160,8 +164,15 @@ password =
 """
 
 
+# The window (uoam_bridge_gui.py) sets this to show the bridge's messages itself
+LOG_SINK = None
+
+
 def log(msg):
-    print(time.strftime("%H:%M:%S"), msg, flush=True)
+    if LOG_SINK:
+        LOG_SINK(msg)
+    elif sys.stdout:
+        print(time.strftime("%H:%M:%S"), msg, flush=True)
 
 
 def bridge_folder():
@@ -257,6 +268,7 @@ class Bridge:
         self.coord_requests = 0  # since the last report
         self.last_report = time.monotonic()
         self._wndproc = WNDPROC(self.wndproc)  # kept alive for the window's lifetime
+        self.stop_hint = " Press Ctrl+C here to stop."  # the window has its own Stop
 
     # --- position ---------------------------------------------------------
 
@@ -421,9 +433,9 @@ class Bridge:
         self.read_position()
         self.ec_window()
         if self.hub_client:
-            log("Ready. Linked to the hub without UOAM; don't link UOAM to the hub too. Press Ctrl+C here to stop.")
+            log("Ready. Linked to the hub without UOAM; don't link UOAM to the hub too." + self.stop_hint)
         else:
-            log("Ready. Start UOAM now. Press Ctrl+C here to stop.")
+            log("Ready. Start UOAM now." + self.stop_hint)
 
         msg = wintypes.MSG()
         while True:
@@ -432,6 +444,11 @@ class Bridge:
                 break
             user32.TranslateMessage(ctypes.byref(msg))
             user32.DispatchMessageW(ctypes.byref(msg))
+        # Gone now, so a new Bridge can make the window again (the window
+        # class holds this Bridge's wndproc)
+        user32.DestroyWindow(self.hwnd)
+        user32.UnregisterClassW(WINDOW_NAME, hinst)
+        self.hwnd = None
         return 0
 
 

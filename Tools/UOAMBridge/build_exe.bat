@@ -1,5 +1,5 @@
 @echo off
-rem Builds CorksUOAMBridge.exe (the bridge with Python built in) into this folder.
+rem Builds CorksUOAMBridge.exe (the bridge's window, with Python built in) into this folder.
 rem Needs Python 3.8+; PyInstaller is installed into a build folder of its own, not your Python.
 rem The folder is kept out of %TEMP%, where Windows' cleanup can delete parts of it.
 setlocal
@@ -16,9 +16,10 @@ if exist "%WORK%\venv" rmdir /s /q "%WORK%\venv"
 
 :build
 
-"%WORK%\venv\Scripts\python.exe" -m PyInstaller --onefile --console --name CorksUOAMBridge ^
+rem The bridge's window (uoam_bridge_gui.py); the console version stays a script
+"%WORK%\venv\Scripts\python.exe" -m PyInstaller --onefile --windowed --name CorksUOAMBridge ^
     --distpath "%HERE%." --workpath "%WORK%\work" --specpath "%WORK%" --paths "%HERE%." ^
-    --noconfirm --log-level WARN "%HERE%uoam_bridge.py" || goto failed
+    --noconfirm --log-level WARN "%HERE%uoam_bridge_gui.py" || goto failed
 if exist "%HERE%__pycache__" rmdir /s /q "%HERE%__pycache__"
 echo.
 echo Built %HERE%CorksUOAMBridge.exe
