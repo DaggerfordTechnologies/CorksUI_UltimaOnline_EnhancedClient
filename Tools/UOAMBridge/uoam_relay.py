@@ -323,7 +323,11 @@ class PlayersFile:
             if facet is None:
                 if letter not in self.unknown_facets:
                     self.unknown_facets.add(letter)
-                    self.log(f"{name} is on a map UOAM calls '{letter}', which the bridge doesn't know; not shown")
+                    # The byte as a number too: UOAM may send an unprintable one
+                    # (for Ter Mur it has no letter; its table is "ftims" then a 0)
+                    shown = letter if " " < letter < "\x7f" else "?"
+                    self.log(f"{name} is on a map UOAM calls '{shown}' (byte {ord(letter)}), at {x}, {y}; "
+                             f"the bridge doesn't know it, so they aren't shown")
                 continue
             others.append((facet, x, y, name))
         if self.verbose or len(others) != len(self.players):

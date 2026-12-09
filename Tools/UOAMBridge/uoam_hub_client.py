@@ -5,7 +5,8 @@ map interface, joins with the EC player's position, sends it every 3 seconds,
 asks for the group's players every 3 seconds, and leaves on exit. The players
 go to the same file the relay writes, for CorksUI to show on the EC map.
 
-Only the map; UOAM's chat interface isn't used.
+Only the map; UOAM's chat interface isn't used. UOAM has no facet letter for
+Ter Mur and sends Ter Mur positions as Felucca ('f'); the bridge does the same.
 """
 
 import asyncio
@@ -29,6 +30,7 @@ UPDATE_EVERY = 3  # seconds, as UOAM does, for both the position and the list
 TIMEOUT = 15  # seconds to wait for any reply
 RETRY_FIRST = 10  # seconds before linking again after a failure, doubling...
 RETRY_MAX = 120  # ...up to this
+TER_MUR = 5  # the EC's map number; sent as Felucca, as UOAM does
 NAME_SIZE = 79
 PASSWORD_SIZE = 20
 
@@ -142,12 +144,21 @@ class HubClient:
             return None
         facet, x, y = self.position
         letter = FACET_LETTERS.get(facet)
-        if letter is None:
+        if facet == TER_MUR:
+            # UOAM has no letter for Ter Mur: it sends Felucca with the Ter Mur
+            # coordinates (seen 2026-12-08), so do the same
+            letter = "f"
+            if self.warned_map != facet:
+                self.warned_map = facet
+                self.log("You're on Ter Mur, which UOAM can't show: the group sees you on Felucca "
+                         "at your Ter Mur coordinates, as UOAM players on Ter Mur appear")
+        elif letter is None:
             if self.warned_map != facet:
                 self.warned_map = facet
                 self.log(f"UOAM has no map for EC map {facet}; your position isn't sent while you're there")
             return None
-        self.warned_map = None
+        else:
+            self.warned_map = None
         return position_stub(self.password, self.ip, self.name, letter, x, y)
 
     async def link(self):
