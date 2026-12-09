@@ -327,9 +327,7 @@ The jewelry box only sends the page you're looking at, so other pages can't be s
 
 ### UOAM Bridge
 
-`Tools/UOAMBridge/uoam_bridge.py` lets [UOAM](https://uoguide.com/UOAM) (UO Automap) follow an Enhanced Client player, so EC players appear on a shared UOAM map alongside classic client and ClassicUO players. It can also show the other players in your UOAM group on the EC's own Atlas and radar.
-
-UOAM can't read the Enhanced Client directly. It gets positions through the UOAssist interface: a hidden window called `UOASSIST-TP-MSG-WND` that answers requests for the player's coordinates. ClassicUO and Razor provide that window; the EC doesn't. The bridge provides it, answering with the position the EC writes to `logs/pos.log` (see [Map Window Changes](#map-window-changes)).
+The UOAM Bridge puts an Enhanced Client player in a [UOAM](https://uoguide.com/UOAM) (UO Automap) group, alongside classic client and ClassicUO players, and shows the rest of the group on the EC's own Atlas and radar. It logs into the UOAM hub itself, the same way UOAM does, so UOAM isn't needed. Your position comes from `logs/pos.log`, which the EC writes as you move (see [Map Window Changes](#map-window-changes)).
 
 **Using it:**
 
@@ -338,20 +336,18 @@ UOAM can't read the Enhanced Client directly. It gets positions through the UOAs
 
    If you have [Python](https://www.python.org/downloads/) 3.8 or newer, you can run the script instead: double-click `Start UOAM Bridge.bat` for the same window.
 3. If Windows or your antivirus warns about `CorksUOAMBridge.exe`, that's common for programs packaged this way that aren't signed. You can run the script with Python instead.
-4. Under **How to link**, pick one:
-   - **Direct link:** the bridge logs into the UOAM hub itself, so UOAM isn't needed. Fill in your UOAM name and group password. If you also run UOAM, don't link it to the hub, or you'll be on the map twice.
-   - **UOAM follows only:** UOAM follows you and links to the hub itself, but the other players only show in UOAM, not on the EC map.
+4. Fill in your UOAM name and group password.
 5. Press **Start bridge** (F5).
+
+If you also run UOAM, don't link it to the hub, or you'll be on the map twice.
 
 The cards along the top show whether the EC is running, your position, the hub link and how many of your group are on the EC map; the group is listed below them, with the players on your facet in blue. **Activity** shows what the bridge is doing. The hub is `uoamhub.classicuo.org:443` unless your group uses another one. The bridge finds `logs/pos.log` from its own location; if you moved it, choose the file with **Browse**. Tick **Start the bridge when this window opens** to have it start by itself.
 
 Settings, including your group password, are kept in `Tools/UOAMBridge/CorksUOAMBridge.ini`. Keep that file to yourself; it's left out of git.
 
-In a direct link, stopping the bridge tells the hub you've left, so you drop off the group's maps straight away. In follow-only mode, UOAM connects to the bridge by itself within a few seconds if it was already running.
+Leave the bridge running while you play. Stopping it tells the hub you've left, so you drop off the group's maps straight away. The bridge also opens a UOAssist window (`UOASSIST-TP-MSG-WND`), which lets an unlinked UOAM on the same PC follow you. Only one can be open at a time, so close UOAssist or Razor first; the bridge says so if one is already open.
 
-Leave the bridge running while you play. Only one UOAssist window can be open at a time, so close UOAssist or Razor first; the bridge says so if one is already open.
-
-**From a command prompt:** `py uoam_bridge.py` runs the bridge without its window, and so does `Start UOAM Bridge.bat` given any option. Without options it relays: link UOAM to server `127.0.0.1`, port `2000`, and the bridge passes the link on to the hub, correcting your facet (UOAM doesn't pick up facet changes from the bridge) and reading the group for the EC map. `--direct` links to the hub without UOAM (name and password from `CorksUOAMBridge.ini`), `--log "D:\...\logs\pos.log"` gives the path to `pos.log`, `--hub host:port` picks another hub, `--capture` records UOAM's hub traffic to `logs/uoam_capture.txt` with the password and IP masked, and `--no-relay` is the follow-only mode. Press **Ctrl+C** to stop.
+**From a command prompt:** `py uoam_bridge.py` runs the bridge without its window, and so does `Start UOAM Bridge.bat` given any option. Without options it relays: link UOAM to server `127.0.0.1`, port `2000`, and the bridge passes the link on to the hub, correcting your facet (UOAM doesn't pick up facet changes from the bridge) and reading the group for the EC map. `--direct` links to the hub without UOAM (name and password from `CorksUOAMBridge.ini`), `--log "D:\...\logs\pos.log"` gives the path to `pos.log`, `--hub host:port` picks another hub, `--capture` records UOAM's hub traffic to `logs/uoam_capture.txt` with the password and IP masked, and `--no-relay` only lets UOAM follow you. Press **Ctrl+C** to stop.
 
 **Other players on the EC map:** each player in your UOAM group who is on the facet you're viewing appears on the Atlas and radar as a light blue party icon with their name. Hover over one for their location. They update about every 5 seconds, as UOAM fetches them from the hub, and disappear about 30 seconds after the bridge or UOAM is closed. The bridge writes them to `logs/CorksUOAMBridge.txt`, and `Source/CorksUOAMBridge.lua` reads that file. Players on Ter Mur aren't shown, because UOAM has no code for that facet.
 

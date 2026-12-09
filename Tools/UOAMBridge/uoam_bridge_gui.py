@@ -1,7 +1,7 @@
 """Corks' UOAM Bridge: the window
 
-A Windows front end for the bridge (uoam_bridge.py): pick how to link to the
-UOAM hub, fill in your name and group password, and start or stop the bridge.
+A Windows front end for the bridge's direct link to the UOAM hub (uoam_bridge.py
+--direct): fill in your name and group password, and start or stop the bridge.
 It shows whether the EC is running, your position, the hub link and the
 group, with the bridge's messages below.
 
@@ -31,11 +31,6 @@ APP = "Corks' UOAM Bridge"
 README_URL = "https://github.com/DaggerfordTechnologies/CorksUI_UltimaOnline_EnhancedClient#uoam-bridge"
 MAPS = {0: "Felucca", 1: "Trammel", 2: "Ilshenar", 3: "Malas", 4: "Tokuno", 5: "Ter Mur"}
 
-MODES = [
-    ("direct", "Direct link", "The bridge links to the UOAM hub itself. UOAM isn't needed."),
-    ("follow", "UOAM follows only", "UOAM tracks you. The group isn't shown on the EC map."),
-]
-
 C = {
     "bg": "#101218", "panel": "#181b24", "card": "#20242f", "field": "#272c39", "line": "#323848",
     "text": "#e8ebf1", "muted": "#8b93a7", "faint": "#5d6579",
@@ -52,7 +47,7 @@ def px(n):
     return int(round(n * SCALE))
 
 DEFAULTS = {
-    "mode": "direct", "hub": ub.DEFAULT_HUB, "log": ub.default_log_path(), "autostart": "no", "verbose": "no",
+    "hub": ub.DEFAULT_HUB, "log": ub.default_log_path(), "autostart": "no", "verbose": "no",
 }
 
 
@@ -73,8 +68,6 @@ def load_settings():
         settings.update({k: v for k, v in config.items("bridge") if k in DEFAULTS})
     settings["name"] = config.get("hub", "name", fallback="").strip()
     settings["password"] = config.get("hub", "password", fallback="").strip()
-    if settings["mode"] not in {m[0] for m in MODES}:
-        settings["mode"] = DEFAULTS["mode"]
     return settings
 
 
@@ -107,7 +100,6 @@ class Session:
 
     def __init__(self, settings):
         self.s = settings
-        self.mode = settings["mode"]
         self.bridge = self.hub_client = self.file = None
         self.thread = None
 
@@ -122,14 +114,13 @@ class Session:
         verbose = s["verbose"] == "yes"
         out = os.path.join(os.path.dirname(os.path.abspath(log_path)), ub.PLAYERS_FILE)
 
-        if self.mode == "direct":
-            if not s["name"] or not s["password"]:
-                raise ValueError("A direct link needs your UOAM name and group password")
-            if len(s["password"].encode("latin-1", errors="replace")) > 19:
-                raise ValueError("UOAM passwords are at most 19 characters")
-            self.file = PlayersFile(out, ub.log, verbose)
-            self.hub_client = HubClient(host, int(port), s["name"], s["password"], self.file, ub.log, verbose)
-            self.hub_client.start()
+        if not s["name"] or not s["password"]:
+            raise ValueError("Fill in your UOAM name and group password")
+        if len(s["password"].encode("latin-1", errors="replace")) > 19:
+            raise ValueError("UOAM passwords are at most 19 characters")
+        self.file = PlayersFile(out, ub.log, verbose)
+        self.hub_client = HubClient(host, int(port), s["name"], s["password"], self.file, ub.log, verbose)
+        self.hub_client.start()
 
         self.bridge = ub.Bridge(log_path, verbose, None, self.hub_client)
         self.bridge.stop_hint = ""
@@ -205,30 +196,6 @@ class StatusCard(tk.Frame):
         self.detail.config(text=detail)
 
 
-class ModeCard(tk.Frame):
-    def __init__(self, parent, key, title, description, on_pick):
-        super().__init__(parent, bg=C["card"], padx=px(12), pady=px(7), highlightthickness=2,
-                         highlightbackground=C["card"], cursor="hand2")
-        self.key = key
-        self.radio = tk.Canvas(self, width=px(16), height=px(16), bg=C["card"], highlightthickness=0, cursor="hand2")
-        self.radio.grid(row=0, column=0, rowspan=2, sticky="n", pady=(2, 0))
-        self.ring = self.radio.create_oval(px(2), px(2), px(14), px(14), outline=C["muted"], width=2)
-        self.fill = self.radio.create_oval(px(5), px(5), px(11), px(11), fill="", outline="")
-        self.title = tk.Label(self, text=title, bg=C["card"], fg=C["text"], font=(FONT, 10, "bold"),
-                              cursor="hand2")
-        self.title.grid(row=0, column=1, sticky="w", padx=(10, 0))
-        self.desc = tk.Label(self, text=description, bg=C["card"], fg=C["muted"], font=(FONT, 9),
-                             wraplength=px(300), justify="left", cursor="hand2")
-        self.desc.grid(row=1, column=1, sticky="w", padx=(10, 0))
-        for w in (self, self.radio, self.title, self.desc):
-            w.bind("<Button-1>", lambda e: on_pick(self.key))
-
-    def set_selected(self, selected):
-        self.config(highlightbackground=C["accent"] if selected else C["card"])
-        self.radio.itemconfig(self.ring, outline=C["accent"] if selected else C["muted"])
-        self.radio.itemconfig(self.fill, fill=C["accent"] if selected else "")
-
-
 # --- the window -------------------------------------------------------------------
 
 class App:
@@ -252,7 +219,6 @@ class App:
         self.build_menu()
         self.build()
         self.load_into_form()
-        self.pick_mode(self.settings["mode"])
         self.update_running_state()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         root.after(100, self.pump_log)
@@ -327,7 +293,7 @@ class App:
         v.add_command(label="Clear activity", command=self.clear_log)
         m.add_cascade(label="View", menu=v)
         h = tk.Menu(m, tearoff=False)
-        h.add_command(label="How the modes work", command=self.show_help, accelerator="F1")
+        h.add_command(label="How it works", command=self.show_help, accelerator="F1")
         h.add_command(label="Open the README online", command=lambda: webbrowser.open(README_URL))
         h.add_separator()
         h.add_command(label=f"About {APP}", command=self.show_about)
@@ -375,14 +341,11 @@ class App:
         left = tk.Frame(body, bg=C["panel"], padx=18, pady=16, highlightthickness=1,
                         highlightbackground=C["line"])
         left.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
-        self.section(left, "How to link").pack(fill="x")
-        self.mode_cards = {}
-        for key, title, desc in MODES:
-            card = ModeCard(left, key, title, desc, self.pick_mode)
-            card.pack(fill="x", pady=(8, 0))
-            self.mode_cards[key] = card
-
-        self.section(left, "Your UOAM details").pack(fill="x", pady=(18, 6))
+        self.section(left, "Your UOAM details").pack(fill="x", pady=(0, 6))
+        tk.Label(left, text="The bridge links to the UOAM hub with these, so UOAM itself isn't needed. "
+                            "Don't link UOAM to the hub as well, or you'll be on the map twice.",
+                 bg=C["panel"], fg=C["muted"], font=(FONT, 9), wraplength=px(330), justify="left"
+                 ).pack(fill="x", pady=(0, 8))
         form = tk.Frame(left, bg=C["panel"])
         form.pack(fill="x")
         form.columnconfigure(1, weight=1)
@@ -480,7 +443,6 @@ class App:
     def form_settings(self):
         s = {k: self.v[k].get().strip() for k in self.v}
         s.update({k: "yes" if self.opt[k].get() else "no" for k in self.opt})
-        s["mode"] = self.mode
         return s
 
     def save(self):
@@ -490,26 +452,14 @@ class App:
         except OSError as e:
             self.log_line(f"Couldn't save {settings_path()}: {e}", "bad")
 
-    def pick_mode(self, key):
-        if self.session or self.busy:
-            return
-        self.mode = key
-        for k, card in self.mode_cards.items():
-            card.set_selected(k == key)
-        self.update_running_state()
-
     def update_running_state(self):
         running = bool(self.session) or self.busy
         state = "disabled" if running else "!disabled"
-        needs = {"name": self.mode == "direct", "password": self.mode == "direct",
-                 "hub": self.mode == "direct", "log": True}
-        for key, entry in self.fields.items():
-            entry.state([state if needs[key] and not running else "disabled"])
-        self.show_pw_box.state(["!disabled" if self.mode == "direct" and not running else "disabled"])
+        for entry in self.fields.values():
+            entry.state([state])
+        self.show_pw_box.state([state])
         self.opt_boxes["verbose"].state([state])
         self.browse.set_enabled(not running)
-        for card in self.mode_cards.values():
-            card.config(cursor="arrow" if running else "hand2")
         if self.busy:
             self.go.config(text="Please wait…")
             self.go.set_colors(C["line"], C["line"], fg=C["muted"])
@@ -524,9 +474,7 @@ class App:
             self.go.set_enabled(True)
         self.bridge_menu.entryconfig("Start", state="disabled" if running else "normal")
         self.bridge_menu.entryconfig("Stop", state="normal" if self.session and not self.busy else "disabled")
-        self.status.config(text={
-            True: f"Running · {dict((m[0], m[1]) for m in MODES)[self.mode]}",
-            False: "Stopped"}[bool(self.session)] if not self.busy else "Working…")
+        self.status.config(text="Working…" if self.busy else "Running" if self.session else "Stopped")
 
     # --- start and stop -------------------------------------------------------
 
@@ -641,30 +589,21 @@ class App:
             self.card_hub.set(C["faint"], "Stopping…", "Leaving the hub")
         elif not s:
             self.card_hub.set(C["faint"], "Stopped", "Press Start bridge")
-        elif s.mode == "direct":
-            hub = s.s["hub"]
-            if s.hub_client.joined:
-                self.card_hub.set(C["green"], "Linked", f"as {s.s['name']}")
-            else:
-                self.card_hub.set(C["amber"], "Linking…", hub)
+        elif s.hub_client.joined:
+            self.card_hub.set(C["green"], "Linked", f"as {s.s['name']}")
         else:
-            following = bool(s.bridge and s.bridge.listeners)
-            self.card_hub.set(C["green"] if following else C["amber"],
-                              "UOAM following" if following else "Waiting for UOAM",
-                              "UOAM links to the hub itself")
+            self.card_hub.set(C["amber"], "Linking…", s.s["hub"])
 
-        if s and s.file is not None:
+        if s:
             n = len(s.file.players)
             self.card_group.set(C["accent"] if n else C["faint"], f"{n} player{'s' if n != 1 else ''}",
                                 "on the Atlas and radar")
-        elif s:
-            self.card_group.set(C["faint"], "Not shown", "Only in UOAM in this mode")
         else:
             self.card_group.set(C["faint"], "—", "")
 
     def refresh_players(self):
         s = self.session
-        players = sorted(s.file.players, key=lambda p: p[3].lower()) if s and s.file is not None else []
+        players = sorted(s.file.players, key=lambda p: p[3].lower()) if s else []
         pos = self.position()
         here = pos[0] if pos else None
         key = (tuple(players), here)
@@ -675,13 +614,11 @@ class App:
         for facet, x, y, name in players:
             self.tree.insert("", "end", values=(name, MAPS.get(facet, facet), x, y),
                              tags=("here",) if facet == here else ())
-        self.group_count.config(text=f"{len(players)} shown" if s and s.file is not None else "")
+        self.group_count.config(text=f"{len(players)} shown" if s else "")
         if players:
             self.empty.config(text="")
         elif not s:
             self.empty.config(text="Start the bridge to see your UOAM group")
-        elif s.file is None:
-            self.empty.config(text="The group isn't shown in this mode")
         else:
             self.empty.config(text="Nobody else in the group yet")
 
@@ -754,15 +691,13 @@ class App:
             self.log_line(f"Couldn't open {folder}: {e}", "bad")
 
     def show_help(self):
-        messagebox.showinfo(f"{APP}: how the modes work", (
-            "Direct link\n"
-            "The bridge logs into the UOAM hub with your name and group password, "
-            "sends your EC position and puts the group on the EC map. UOAM isn't needed; "
-            "if you run it too, don't link it to the hub, or you'll be there twice.\n\n"
-            "UOAM follows only\n"
-            "UOAM tracks your EC player through the UOAssist window and links to the hub "
-            "itself. The group only shows in UOAM.\n\n"
-            "In every mode, the EC writes your position to logs\\pos.log. Only one UOAssist "
+        messagebox.showinfo(f"{APP}: how it works", (
+            "The bridge logs into the UOAM hub with your name and group password, the same "
+            "way UOAM does. It sends your EC position, so your group sees you in UOAM, and "
+            "puts the group on the EC's Atlas and radar.\n\n"
+            "UOAM itself isn't needed. If you run it too, don't link it to the hub, or "
+            "you'll be on the map twice.\n\n"
+            "The EC writes your position to logs\\pos.log as you move. Only one UOAssist "
             "window can be open, so close UOAssist or Razor first."), parent=self.root)
 
     def show_about(self):
