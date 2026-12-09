@@ -26,7 +26,8 @@ RPC_BIND_ACK = 12
 RPC_BIND_NAK = 13
 MAX_FRAG = 5840  # what UOAM offers
 
-UPDATE_EVERY = 3  # seconds, as UOAM does, for both the position and the list
+UPDATE_EVERY = 3  # seconds, as UOAM does, for the list and your position while still
+MOVE_EVERY = 1  # seconds: the soonest your position is sent again after you move
 TIMEOUT = 15  # seconds to wait for any reply
 RETRY_FIRST = 10  # seconds before linking again after a failure, doubling...
 RETRY_MAX = 120  # ...up to this
@@ -186,19 +187,26 @@ class HubClient:
         self.log(f"Linked to the UOAM hub {self.hub[0]}:{self.hub[1]} as {self.name}")
 
         list_stub = fixed(self.password, PASSWORD_SIZE) + self.ip
+        loop = asyncio.get_running_loop()
+        sent_stub, sent_at = None, 0.0
+        listed_at = -UPDATE_EVERY
         while not self.stopping:
+            now = loop.time()
+            # Your position: as soon as you move (at most every MOVE_EVERY),
+            # and every UPDATE_EVERY while you stand still, as UOAM does
             stub = self.my_stub()
-            if stub:
+            if stub and ((stub != sent_stub and now - sent_at >= MOVE_EVERY)
+                         or now - sent_at >= UPDATE_EVERY):
                 await self.call(OP_POSITION, stub)
-            players = parse_players(await self.call(OP_PLAYERS, list_stub))
-            if players is None:
-                self.log("Couldn't read a player list from the hub; skipped it")
-            else:
-                self.file.set_players(players)
-            for _ in range(UPDATE_EVERY * 10):
-                if self.stopping:
-                    break
-                await asyncio.sleep(0.1)
+                sent_stub, sent_at = stub, loop.time()
+            if now - listed_at >= UPDATE_EVERY:
+                listed_at = now
+                players = parse_players(await self.call(OP_PLAYERS, list_stub))
+                if players is None:
+                    self.log("Couldn't read a player list from the hub; skipped it")
+                else:
+                    self.file.set_players(players)
+            await asyncio.sleep(0.1)
         await self.leave()
 
     async def leave(self):

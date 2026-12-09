@@ -298,11 +298,25 @@ class Capture:
         self.flush()
 
 
+TER_MUR = 5  # the EC's map number
+TER_MUR_WIDTH = 1280
+TER_MUR_HEIGHT = 4096
+
+
+def maybe_ter_mur(facet, x, y):
+    """UOAM sends Ter Mur positions as Felucca (it has no letter for Ter Mur), so
+    a Felucca player inside Ter Mur's bounds may really be on Ter Mur."""
+    return facet == FACETS["f"] and x < TER_MUR_WIDTH and y < TER_MUR_HEIGHT
+
+
 class PlayersFile:
     """The other players, written to a text file the EC reads with LoadTextFile:
 
       UOAM|<update number>
       <facet>|<x>|<y>|<name>        one line per player, not including you
+
+    A Felucca player who may really be on Ter Mur (maybe_ter_mur) gets a second
+    line for the Ter Mur map, so they show on whichever one you're looking at.
     """
 
     def __init__(self, out_path, log, verbose=False):
@@ -338,7 +352,11 @@ class PlayersFile:
     def write(self, players=None):
         players = self.players if players is None else players
         self.update_number += 1
-        lines = [f"UOAM|{self.update_number}"] + [f"{f}|{x}|{y}|{n}" for f, x, y, n in players]
+        lines = [f"UOAM|{self.update_number}"]
+        for f, x, y, n in players:
+            lines.append(f"{f}|{x}|{y}|{n}")
+            if maybe_ter_mur(f, x, y):
+                lines.append(f"{TER_MUR}|{x}|{y}|{n}")  # also on the EC's Ter Mur map
         text = "\n".join(lines) + "\n"
         tmp = self.out_path + ".tmp"
         for _ in range(5):  # the EC may be reading it; try again shortly

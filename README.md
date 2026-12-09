@@ -351,7 +351,7 @@ Leave the bridge running while you play. Stopping it tells the hub you've left, 
 
 **Other players on the EC map:** each player in your UOAM group who is on the facet you're viewing appears on the Atlas and radar as a light blue party icon with their name. Hover over one for their location. They update about every 3 seconds and disappear about 30 seconds after the bridge is closed. The bridge writes them to `logs/CorksUOAMBridge.txt`, and `Source/CorksUOAMBridge.lua` reads that file.
 
-**Ter Mur:** UOAM has no code for Ter Mur, so it reports players there as being on Felucca, at their Ter Mur coordinates. The bridge does the same for you while you're on Ter Mur, so the group sees you the way they see UOAM players there. It also means group members on Ter Mur show on the EC's Felucca map rather than Ter Mur; the hub doesn't say which they're really on.
+**Ter Mur:** UOAM has no code for Ter Mur, so it reports players there as being on Felucca, at their Ter Mur coordinates. The bridge does the same for you while you're on Ter Mur, so the group sees you the way they see UOAM players there. Because the hub doesn't say which facet those players are really on, a Felucca player within Ter Mur's bounds (x below 1280) shows on both the EC's Felucca and Ter Mur maps, and the bridge window lists them as "Felucca / Ter Mur". So someone in the west of Felucca, around Yew or Jhelom, can also appear on your Ter Mur map.
 
 **What works:** position and facet. **What doesn't:** height is always reported as 0, and other UOAssist features (stats, skills, macros) aren't supported. Text UOAM sends to the game, such as UOAM chat, is printed in the bridge window, because the EC can't receive text from outside programs.
 

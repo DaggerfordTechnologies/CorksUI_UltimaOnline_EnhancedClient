@@ -25,7 +25,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import uoam_bridge as ub
 from uoam_hub_client import HubClient
-from uoam_relay import PlayersFile
+from uoam_relay import TER_MUR, PlayersFile, maybe_ter_mur
 
 APP = "Corks' UOAM Bridge"
 README_URL = "https://github.com/DaggerfordTechnologies/CorksUI_UltimaOnline_EnhancedClient#uoam-bridge"
@@ -612,8 +612,10 @@ class App:
         self.shown_players = key
         self.tree.delete(*self.tree.get_children())
         for facet, x, y, name in players:
-            self.tree.insert("", "end", values=(name, MAPS.get(facet, facet), x, y),
-                             tags=("here",) if facet == here else ())
+            either = maybe_ter_mur(facet, x, y)  # UOAM sends Ter Mur as Felucca
+            shown = f"{MAPS[facet]} / {MAPS[TER_MUR]}" if either else MAPS.get(facet, facet)
+            on_yours = facet == here or (either and here == TER_MUR)
+            self.tree.insert("", "end", values=(name, shown, x, y), tags=("here",) if on_yours else ())
         self.group_count.config(text=f"{len(players)} shown" if s else "")
         if players:
             self.empty.config(text="")
